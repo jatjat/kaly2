@@ -76,14 +76,15 @@ class KalyWebSocket(private val robotSessionManager: RobotSessionManager) : WebS
             }
             RobotSessionSettingsRequest.MSG_TYPE_NAME -> {
                 val settings = gson.fromJson<RobotSessionSettingsRequest>(msg)
+                if (settings.shouldReset) {
+                    session?.unsubscribeFromRTEvents(handleRTMessageCaller)
+                    session = null
+                    subscribeToNewRobot()
+                }
                 // The February 2018 page starts a robot without subscribing to one first.
                 // Remove once the 2018-19 page is on the live site
                 if (session == null) {
-                    val robotSessionResult = robotSessionManager.getHandler(null)
-                    if (robotSessionResult is RobotSessionManager.GetHandlerResult.RobotSessionResult) {
-                        robotSessionResult.session.subscribeToRTEvents(handleRTMessageCaller)
-                        session = robotSessionResult.session
-                    }
+                    subscribeToNewRobot()
                 }
                 val running = session?.applyRobotSessionSettings(settings)
                 connection.sendMessage(gson.toJson(RTMsg(RobotSessionSettingsResponse(session?.sid, running ?: false))))
@@ -99,6 +100,14 @@ class KalyWebSocket(private val robotSessionManager: RobotSessionManager) : WebS
                     connection.sendMessage(gson.toJson(RTMsg(pastIterations)))
                 }
             }
+        }
+    }
+
+    private fun subscribeToNewRobot() {
+        val robotSessionResult = robotSessionManager.getHandler(null)
+        if (robotSessionResult is RobotSessionManager.GetHandlerResult.RobotSessionResult) {
+            robotSessionResult.session.subscribeToRTEvents(handleRTMessageCaller)
+            session = robotSessionResult.session
         }
     }
 
