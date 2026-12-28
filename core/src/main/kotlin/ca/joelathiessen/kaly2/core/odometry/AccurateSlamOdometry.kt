@@ -21,8 +21,8 @@ class AccurateSlamOdometry(initialPose: Pose, private val getOdometry: () -> Pos
         val dHeading = newOdoPose.heading - odoPose.heading
 
         val rotDif = slamPose.heading - odoPose.heading
-        val rotX = (FloatMath.cos(rotDif) - FloatMath.sin(rotDif)) * deltaX
-        val rotY = (FloatMath.sin(rotDif) + FloatMath.cos(rotDif)) * deltaY
+        val rotX = (FloatMath.cos(rotDif) * deltaX) - (FloatMath.sin(rotDif) * deltaY)
+        val rotY = (FloatMath.sin(rotDif) * deltaX) + (FloatMath.cos(rotDif) * deltaY)
 
         return RobotPose(0, 0f, slamPose.x + rotX, slamPose.y + rotY, slamPose.heading + dHeading)
     }
