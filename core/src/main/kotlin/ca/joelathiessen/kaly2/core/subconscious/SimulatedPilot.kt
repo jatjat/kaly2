@@ -21,11 +21,13 @@ class SimulatedPilot(
     override fun execLocalPlan(plan: LocalPlan) {
         val realDist = Math.min(stepDist, plan.distance)
 
-        val realRot = rotate(plan.angle, realDist, poses.realPose.heading)
-        val realPose = RobotPose(0, 0f, poses.realPose.x + realRot.deltaX, poses.realPose.y + realRot.deltaY,
-            poses.realPose.heading + plan.angle)
+        val realAng = if (plan.distance > stepDist) plan.angle * (stepDist / plan.distance) else plan.angle
 
-        val odoAng = plan.angle + (odoAngStdDev * random.nextGaussian())
+        val realRot = rotate(realAng, realDist, poses.realPose.heading)
+        val realPose = RobotPose(0, 0f, poses.realPose.x + realRot.deltaX, poses.realPose.y + realRot.deltaY,
+            poses.realPose.heading + realAng)
+
+        val odoAng = realAng + (odoAngStdDev * random.nextGaussian())
         val odoDistOffset = odoDistStdDev * random.nextGaussian()
         val odoRotRes = rotate(odoAng, realDist + odoDistOffset, poses.odoPose.heading)
         val odoPose = RobotPose(0, 0f, poses.odoPose.x + odoRotRes.deltaX, poses.odoPose.y + odoRotRes.deltaY,
