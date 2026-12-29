@@ -227,6 +227,17 @@ jobs:
           docker run --rm --network host -v "$PWD/website/ci:/ci:ro" node:22.20.0-alpine \
             node /ci/robot-demo-test.mjs ws://localhost:3000
 
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: website/e2e/.nvmrc
+
+      # Uses the Chrome that comes with GitHub's machines, and the port forwarded above
+      - name: Use the website in a browser
+        working-directory: website/e2e
+        run: |
+          npm ci --ignore-scripts
+          npm test
+
       - name: Show app logs
         if: failure()
         run: |
