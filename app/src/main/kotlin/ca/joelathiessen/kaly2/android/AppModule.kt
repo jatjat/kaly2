@@ -45,7 +45,7 @@ class AppModule {
         sensorSerialConnectionCreator.connectionName = application.getString(R.string.bluetooth_sensor_name)
 
         val subscriberThreadExecutor: Executor = object : Executor {
-            override fun execute(runnable: Runnable?) {
+            override fun execute(runnable: Runnable) {
                 Handler(application.mainLooper).post(runnable)
             }
         }

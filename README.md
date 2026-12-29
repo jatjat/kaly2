@@ -62,6 +62,12 @@ To copy the EV3 program to a brick running leJOS with Java 8, and start it (leav
 bazel run //ev3:deploy -- -r -n <the brick's IP address>
 ```
 
+To build the Android app as `bazel-bin/app/kaly2.apk`, first install the Android SDK and set `ANDROID_HOME` to it. On a Mac, `brew install --cask android-commandlinetools` gets Google's tools for that, then:
+```
+android --sdk=$ANDROID_HOME sdk install "platforms;android-37.2" "build-tools;37.0.0" "platform-tools"
+bazel build //app:kaly2
+```
+
 To build the Docker image and load it into Docker as `kaly2:local`:
 ```
 bazel run //core:image_load

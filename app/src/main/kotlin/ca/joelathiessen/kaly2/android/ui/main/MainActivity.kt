@@ -7,15 +7,19 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.os.Bundle
-import android.support.design.widget.BottomNavigationView
-import android.support.v7.app.AppCompatActivity
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import androidx.core.content.IntentCompat
 import ca.joelathiessen.kaly2.android.R
 import ca.joelathiessen.kaly2.core.server.messages.RTSlamInfoMsg
+import com.google.android.material.bottomnavigation.BottomNavigationView
+import com.google.android.material.navigation.NavigationBarView
 import dagger.android.AndroidInjection
-import kotlinx.android.synthetic.main.activity_main.*
 import javax.inject.Inject
-import android.support.v4.app.ActivityCompat
 
 interface MainActivityView {
     fun showIterations(itrs: List<RTSlamInfoMsg>?)
@@ -26,21 +30,23 @@ class MainActivity : AppCompatActivity(), MainActivityView {
     @Inject lateinit var presenter: MainActivityPresenter
 
     private val devices = HashMap<String, BluetoothDevice>()
-    private val PERMISSIONS_REQUEST_ACCESS_COARSE_LOCATION = 1
+    private val PERMISSIONS_REQUEST_BLUETOOTH = 1
 
-    private val mOnNavigationItemSelectedListener = BottomNavigationView.OnNavigationItemSelectedListener { item ->
+    private val message by lazy { findViewById<TextView>(R.id.message) }
+
+    private val onItemSelectedListener = NavigationBarView.OnItemSelectedListener { item ->
         when (item.itemId) {
             R.id.navigation_home -> {
                 message.setText(R.string.title_home)
-                return@OnNavigationItemSelectedListener true
+                return@OnItemSelectedListener true
             }
             R.id.navigation_dashboard -> {
                 message.setText(R.string.title_dashboard)
-                return@OnNavigationItemSelectedListener true
+                return@OnItemSelectedListener true
             }
             R.id.navigation_notifications -> {
                 message.setText(R.string.title_notifications)
-                return@OnNavigationItemSelectedListener true
+                return@OnItemSelectedListener true
             }
         }
         false
@@ -48,13 +54,14 @@ class MainActivity : AppCompatActivity(), MainActivityView {
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            val action: String = intent.action
-            when(action) {
+            when (intent.action) {
                 BluetoothDevice.ACTION_FOUND -> {
-                    val device: BluetoothDevice =
-                            intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)
-                    devices[device.address] = device
-                    presenter.onBluetoothDeviceFound(device.address, device.name)
+                    val device = IntentCompat.getParcelableExtra(intent, BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)
+                    val name = device?.name
+                    if (name != null) {
+                        devices[device.address] = device
+                        presenter.onBluetoothDeviceFound(device.address, name)
+                    }
                 }
             }
         }
@@ -65,16 +72,19 @@ class MainActivity : AppCompatActivity(), MainActivityView {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        navigation.setOnNavigationItemSelectedListener(mOnNavigationItemSelectedListener)
+        findViewById<BottomNavigationView>(R.id.navigation).setOnItemSelectedListener(onItemSelectedListener)
 
-        val filter = IntentFilter(BluetoothDevice.ACTION_FOUND)
-
+        ContextCompat.registerReceiver(this, receiver, IntentFilter(BluetoothDevice.ACTION_FOUND), ContextCompat.RECEIVER_EXPORTED)
         ActivityCompat.requestPermissions(this,
-                arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION),
-                PERMISSIONS_REQUEST_ACCESS_COARSE_LOCATION)
+                arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT),
+                PERMISSIONS_REQUEST_BLUETOOTH)
+    }
 
-        registerReceiver(receiver, filter)
-        BluetoothAdapter.getDefaultAdapter().startDiscovery()
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }) {
+            BluetoothAdapter.getDefaultAdapter()?.startDiscovery()
+        }
     }
 
     override fun onDestroy() {

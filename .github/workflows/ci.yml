@@ -163,7 +163,7 @@ jobs:
           path: |
             ~/.cache/bazelisk
             ~/.cache/bazel-tools
-          key: bazel-tools-${{ hashFiles('kaly2/.bazelrc', 'kaly2/.bazelversion', 'kaly2/MODULE.bazel', 'kaly2/MODULE.bazel.lock', 'kaly2/maven_install.json') }}
+          key: bazel-tools-${{ hashFiles('kaly2/.bazelrc', 'kaly2/.bazelversion', 'kaly2/MODULE.bazel', 'kaly2/MODULE.bazel.lock', 'kaly2/*maven_install.json') }}
 
       # The last run's outputs, so only changed code recompiles
       - name: Restore Bazel's build outputs
@@ -182,7 +182,8 @@ jobs:
         run: |
           touch "$RUNNER_TEMP/bazel-start"
           # Its unit tests run in its own CI
-          if [ "$THIS" = kaly2 ]; then bazel test --config=ci //...; fi
+          # The Android app uses the SDK that comes with GitHub's machines
+          if [ "$THIS" = kaly2 ]; then bazel test --config=ci //... //app:kaly2; fi
           bazel run --config=ci //core:image_load
           # Bazel marks the outputs it used; keep only those, so the saved cache doesn't keep growing
           find ~/.cache/bazel-outputs -type f ! -newer "$RUNNER_TEMP/bazel-start" -delete
