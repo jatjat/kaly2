@@ -40,7 +40,7 @@ class SimSeedTest {
         }
     }
 
-    private fun server(seed: Long) = KalyServer(dbInit = PersistentStorage.DbInitTypes.IN_MEMORY_DB, seed = seed)
+    private fun server(seed: Long) = KalyServer(dbInit = PersistentStorage.DbInitTypes.IN_MEMORY_DB, seed = seed, minSimStepTime = 0)
 
     @Test
     fun theSameSeedGivesTheSameRun() {

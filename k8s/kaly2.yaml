@@ -16,6 +16,10 @@ spec:
       containers:
         - name: kaly2
           image: kaly2:local
+          # The same robot every time, so that tests always do the same work
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: -Dkaly2.seed=1
           ports:
             - containerPort: 9000
           # The same as kaly2 gets on Cloud Run

@@ -39,10 +39,13 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Random
 
 class ReplayerTest {
     private val SEED = 7L
-    private val STEPS = 180
+    private val STEPS = 30
+    private val ORDERS = 1L..10L
+    private val STEPS_IN_ORDER = 60
     private val ROOM = 200
     private val MAX_ROT = 1f
     private val MAX_DIST = 20f
@@ -50,10 +53,13 @@ class ReplayerTest {
 
     companion object {
         private var recorded: RobotStorage? = null
+        private val recordedInOrder = HashMap<Long, RobotStorage>()
     }
 
     private val storage: RobotStorage
         get() = recorded ?: recordARunOnThreeThreads().also { recorded = it }
+
+    private fun storage(order: Long) = recordedInOrder.getOrPut(order) { recordARunInOrder(order) }
 
     private fun <Channel : ItrActorChannel> actors(
         seed: Long,
@@ -74,30 +80,67 @@ class ReplayerTest {
         )
     }
 
-    private fun recordARunOnThreeThreads(): RobotStorage {
-        val storage = PersistentStorage("localhost", dbInit = PersistentStorage.DbInitTypes.IN_MEMORY_DB)
-            .makeRobotStorage("robot", true, "map", DateTime(), SEED)
+    private fun makeStorage() = PersistentStorage("localhost", dbInit = PersistentStorage.DbInitTypes.IN_MEMORY_DB)
+        .makeRobotStorage("robot", true, "map", DateTime(), SEED)
+
+    private fun recordedActors(storage: RobotStorage): RobotActors<RecordedChannel> {
         val room = Array(ROOM) { x -> Array(ROOM) { y ->
             if (x == 0 || y == 0 || x == ROOM - 1 || y == ROOM - 1) Point(x.toFloat(), y.toFloat()) else null
         } }
         val pilot = SimulatedPilot(0.01f, 0.01f, 2f, start, MAX_ROT, MAX_DIST)
         val spinner = SimSpinner(0f, 2 * FloatMath.PI, 0.0174533f)
         val sensor = SimSensor(room, ROOM, ROOM, 500f, 0.01f, 0.001f, spinner, pilot)
-        val runner = ThreadedRunner(actors(SEED, pilot, sensor, spinner, storage) { RecordedChannel(it, storage) })
+        return actors(SEED, pilot, sensor, spinner, storage) { RecordedChannel(it, storage) }
+    }
+
+    private fun recordARunOnThreeThreads(): RobotStorage {
+        val storage = makeStorage()
+        val runner = ThreadedRunner(recordedActors(storage))
 
         runner.start()
-        repeat(60) { runner.step() }
+        repeat(STEPS / 3) { runner.step() }
         runner.applySettings(SlamSettings(30, 0.02f, 0.5f))
-        repeat(60) { runner.step() }
+        repeat(STEPS / 3) { runner.step() }
         runner.stop()
         runner.start()
-        repeat(STEPS - 120) { runner.step() }
+        repeat(STEPS / 3) { runner.step() }
         runner.stop()
         storage.releaseSessionHistory()
         return storage
     }
 
-    private fun replayer(seed: Long, maxSteps: Int = Int.MAX_VALUE, turns: (String) -> List<ActorTurns> = { storage.getTurns(it) }): Replayer {
+    /**
+     * On threads, how busy the computer is decides which actor goes next. Here a seed decides, so even an unlikely order
+     * is the same every time.
+     */
+    private fun recordARunInOrder(order: Long): RobotStorage {
+        val storage = makeStorage()
+        val actors = recordedActors(storage)
+        val random = Random(order)
+        var steps = 0
+        while (steps < STEPS_IN_ORDER) {
+            val ready = listOfNotNull(
+                actors.subconscious,
+                actors.planner.takeUnless { actors.plannerInput.isEmpty() },
+                actors.robotCore.takeUnless { actors.robotCoreInput.isEmpty() }
+            )
+            ready[random.nextInt(ready.size)].turn()
+            while (!actors.output.isEmpty()) {
+                actors.takeResults()
+                steps++
+            }
+        }
+        listOf(actors.subconscInput, actors.plannerInput, actors.robotCoreInput).forEach { it.save() }
+        storage.releaseSessionHistory()
+        return storage
+    }
+
+    private fun replayer(
+        seed: Long,
+        storage: RobotStorage = this.storage,
+        maxSteps: Int = Int.MAX_VALUE,
+        turns: (String) -> List<ActorTurns> = { storage.getTurns(it) }
+    ): Replayer {
         val steps = storage.getIterations(0, Long.MAX_VALUE).sortedBy { it.itrNum }.take(maxSteps)
         val robot = RecordedRobot(steps, MAX_ROT, MAX_DIST)
         val actors = actors(seed, robot, robot, robot, null) { ReplayedChannel(turns(it)) }
@@ -115,10 +158,18 @@ class ReplayerTest {
     }
 
     @Test
-    fun stopsAtTheEndOfARunThatWasCutOff() {
+    fun replaysAnyOrderOfTurnsExactly() = ORDERS.forEach { order ->
+        val replayer = replayer(SEED, storage(order))
+
+        assertNull("order $order", replayer.firstDifference())
+        assertTrue("order $order replayed ${replayer.stepsReplayed} steps", replayer.stepsReplayed >= STEPS_IN_ORDER)
+    }
+
+    @Test
+    fun stopsAtTheEndOfARunThatWasCutOff() = ORDERS.forEach { order ->
         var stepsFinished = 0
-        val replayer = replayer(SEED, maxSteps = 30) { actor ->
-            val turns = storage.getTurns(actor).flatMap { turn -> List(turn.times) { ActorTurns(turn.msgs, 1) } }
+        val replayer = replayer(SEED, storage(order), maxSteps = 30) { actor ->
+            val turns = storage(order).getTurns(actor).flatMap { turn -> List(turn.times) { ActorTurns(turn.msgs, 1) } }
             when (actor) {
                 // The sensor had started step 31
                 "Subconscious" -> turns.take(30) + ActorTurns(emptyList(), 1)
@@ -131,9 +182,9 @@ class ReplayerTest {
             }
         }
 
-        assertNull(replayer.firstDifference())
-        assertTrue(stepsFinished > 0)
-        assertEquals(stepsFinished, replayer.stepsReplayed)
+        assertNull("order $order", replayer.firstDifference())
+        assertTrue("order $order", stepsFinished > 0)
+        assertEquals("order $order", stepsFinished, replayer.stepsReplayed)
     }
 
     @Test

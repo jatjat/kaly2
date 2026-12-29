@@ -101,44 +101,26 @@ kt_android_library(
     ],
 )
 
-TESTS = {
-    "AndroidImageTest": "",
-    "BluetoothSerialConnectionTest": "",
-    "LocalRobotSessionApiServiceTest": "repository.",
-    "MainActivityPresenterTest": "ui.main.",
-    "MainActivityTest": "ui.main.",
-    "RobotOnScreenTest": "ui.main.",
-    "RobotSessionRepositoryTest": "repository.",
-}
-
-# One target per test class, e.g. bazel test //app:MainActivityTest
-[
-    kt_android_local_test(
-        name = name,
-        custom_package = "ca.joelathiessen.kaly2.android",
-        data = [
-            ":robolectric_properties",
-            "@robolectric_android_17//file",
-        ],
-        # The app keeps its database in the home folder
-        jvm_flags = ["-Duser.home=$${TEST_TMPDIR}"],
-        manifest = "src/main/AndroidManifest.xml",
-        manifest_values = {
-            "minSdkVersion": "31",
-            "targetSdkVersion": "37",
-        },
-        robolectric_properties_file = ":robolectric_properties",
-        tags = MANUAL,
-        test_class = "ca.joelathiessen.kaly2.android." + package + name,
-        deps = [":test_files"],
-    )
-    for name, package in TESTS.items()
-]
-
-test_suite(
+# One class: bazel test //app:tests --test_filter=MainActivityTest
+kt_android_local_test(
     name = "tests",
+    custom_package = "ca.joelathiessen.kaly2.android",
+    data = [
+        ":robolectric_properties",
+        "@robolectric_android_17//file",
+    ],
+    # The app keeps its database in the home folder
+    jvm_flags = ["-Duser.home=$${TEST_TMPDIR}"],
+    manifest = "src/main/AndroidManifest.xml",
+    manifest_values = {
+        "minSdkVersion": "31",
+        "targetSdkVersion": "37",
+    },
+    robolectric_properties_file = ":robolectric_properties",
+    shard_count = 7,
     tags = MANUAL,
-    tests = TESTS.keys(),
+    test_class = "ca.joelathiessen.kaly2.android.AllTests",
+    deps = [":test_files"],
 )
 
 # Needs an emulator, see app/e2e/BUILD.bazel
