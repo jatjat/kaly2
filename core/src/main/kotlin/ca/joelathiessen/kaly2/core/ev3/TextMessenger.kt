@@ -38,6 +38,8 @@ class TextMessenger(private val connectionCreator: SerialConnectionCreator) {
                                 }
                             }
                         }
+                    } catch (except: Exception) {
+                        println("Lost the connection: $except")
                     } finally {
                         conn.close()
                     }

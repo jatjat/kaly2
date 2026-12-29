@@ -4,8 +4,7 @@ class DistSensorComm(val messenger: TextMessenger) {
 
     fun subscribeToDistSensorInfo(onDist: (dist: Float) -> Unit) {
         messenger.setTextSubscriber { text ->
-            val dist = text.toFloat()
-            onDist(dist)
+            text.toFloatOrNull()?.let(onDist)
         }
     }
 

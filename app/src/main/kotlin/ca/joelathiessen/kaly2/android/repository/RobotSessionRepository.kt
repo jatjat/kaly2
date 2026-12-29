@@ -3,14 +3,15 @@ package ca.joelathiessen.kaly2.android.repository
 import ca.joelathiessen.kaly2.core.server.messages.PastSlamInfosResponse
 import ca.joelathiessen.kaly2.core.server.messages.RTRobotMsg
 import ca.joelathiessen.kaly2.core.server.messages.RTSlamInfoMsg
+import java.util.TreeMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class RobotSessionRepository @Inject constructor(private val apiService: RobotSessionApiService) {
     private var currentSessionID: Long? = null // start unsubscribed
-    private var lastReceivedItrs = HashMap<Long, Long>()
-    private val iterationsCache = HashMap<Long, ArrayList<RTSlamInfoMsg>>()
+    private val iterationsCache = HashMap<Long, TreeMap<Long, RTSlamInfoMsg>>()
+    private val completeUpTo = HashMap<Long, Long>()
     private var unsubscribing = false
 
     fun subscribeToRobotSession(sessionID: Long?, isReal: Boolean, subscriber: (RTRobotMsg) -> Unit,
@@ -36,13 +37,16 @@ class RobotSessionRepository @Inject constructor(private val apiService: RobotSe
         when (info) {
             is RTSlamInfoMsg -> {
                 val sesID = info.sessionID
-                lastReceivedItrs[sesID] = info.iteration
-
-                val cachedItrs = iterationsCache[sesID] ?: ArrayList()
-                cachedItrs.add(info)
-                iterationsCache[sesID] = cachedItrs
+                iterationsCache.getOrPut(sesID) { TreeMap() }[info.iteration] = info
+                completeUpTo[sesID]?.let { findFirstGap(sesID, it) }
             }
         }
+    }
+
+    private fun findFirstGap(sesID: Long, from: Long) {
+        var last = from
+        while (iterationsCache.getValue(sesID).containsKey(last + 1)) last++
+        completeUpTo[sesID] = last
     }
 
     fun unsubscribeFromRobotSession(onResponse: () -> Unit, onFailure: (failure: RepositoryFailure) -> Unit) {
@@ -57,38 +61,22 @@ class RobotSessionRepository @Inject constructor(private val apiService: RobotSe
     }
 
     fun getPastIterations(onResponse: (pastIterations: List<RTSlamInfoMsg>?) -> Unit, onFailure: (failure: ApiServiceFailure) -> Unit) {
-        val locSes: Long? = currentSessionID // currentSessionID is mutable so must use local reference
-        if (locSes != null) {
-            val cachedItrs = iterationsCache.get(locSes) ?: ArrayList()
-            val lastReceivedItr = lastReceivedItrs.get(locSes)
-
-            if (lastReceivedItr == null || lastReceivedItr >= cachedItrs.size) {
-                // handle missing iterations or gaps:
-
-                // get the starting point based on the first gap:
-                val sorted = cachedItrs.map { it.iteration }.sorted()
-                var noGapsIdx = 0
-                for (i in 1 until sorted.size) {
-                    if(sorted[i - 1] + 1 == sorted[i]) {
-                        noGapsIdx = i
-                    } else {
-                        break
-                    }
-                }
-                val firstDesiredItr = if (sorted.size > 0) sorted[noGapsIdx] + 1 else 0
-
-                apiService.getPastIterations(firstDesiredItr, Int.MAX_VALUE.toLong(), { apiPastIterations: PastSlamInfosResponse ->
-                    val slamInfos = apiPastIterations.slamInfos
-                    cachedItrs.addAll(slamInfos)
-                    iterationsCache[locSes] = cachedItrs
-                    lastReceivedItrs[locSes] = (lastReceivedItr ?: 0) + slamInfos.size
-                    onResponse(cachedItrs)
-                }, { apiFailure: ApiServiceFailure ->
-                    onFailure(apiFailure)
-                })
-            } else {
-                onResponse(cachedItrs)
-            }
+        val locSes = currentSessionID
+        if (locSes == null) {
+            onFailure(NoSessionPresentFailure())
+            return
+        }
+        val cachedItrs = iterationsCache.getOrPut(locSes) { TreeMap() }
+        val lastBeforeGap = completeUpTo[locSes]
+        if (lastBeforeGap != null && lastBeforeGap == cachedItrs.lastKey()) {
+            onResponse(cachedItrs.values.toList())
+        } else {
+            val firstDesiredItr = if (lastBeforeGap != null) lastBeforeGap + 1 else 0
+            apiService.getPastIterations(firstDesiredItr, Int.MAX_VALUE.toLong(), { past: PastSlamInfosResponse ->
+                past.slamInfos.forEach { cachedItrs[it.iteration] = it }
+                if (cachedItrs.isNotEmpty()) findFirstGap(locSes, lastBeforeGap ?: cachedItrs.firstKey())
+                onResponse(cachedItrs.values.toList())
+            }, onFailure)
         }
     }
 
