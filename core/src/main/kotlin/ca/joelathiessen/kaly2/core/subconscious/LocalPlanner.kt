@@ -62,6 +62,8 @@ class LocalPlanner(
             }
         }
 
+        val clearance = Math.min(checkDist, distToNearestObstacle(startPose, searchGrid))
+
         // find the cheapest non-colliding path:
         val heading = startPose.heading
         var curRot = -1 * maxRot
@@ -79,7 +81,7 @@ class LocalPlanner(
 
                 val x = startPose.x + result.deltaX
                 val y = startPose.y + result.deltaY
-                collided = checkObstacles(startPose, searchGrid, x, y)
+                collided = checkObstacles(startPose, searchGrid, x, y, clearance)
                 if (!collided) {
                     val cost = getCost(x, y, heading + curRot, desiredPath)
                     if (cost < minCost) {
@@ -105,7 +107,22 @@ class LocalPlanner(
         return FloatMath.abs(two - one) < epsilon
     }
 
-    private fun checkObstacles(startPose: RobotPose, searchGrid: Array<Array<ArrayList<GridPoint>>>, x: Float, y: Float): Boolean {
+    private fun distToNearestObstacle(startPose: RobotPose, searchGrid: Array<Array<ArrayList<GridPoint>>>): Float {
+        val center = (halfGridSize / gridStep).toInt()
+        var nearest = Float.MAX_VALUE
+        searchGrid[center][center].forEach {
+            nearest = Math.min(nearest, Math.max(FloatMath.abs(it.x - startPose.x), FloatMath.abs(it.y - startPose.y)))
+        }
+        return nearest
+    }
+
+    private fun checkObstacles(
+        startPose: RobotPose,
+        searchGrid: Array<Array<ArrayList<GridPoint>>>,
+        x: Float,
+        y: Float,
+        clearance: Float
+    ): Boolean {
         val gridX = ((x + halfGridSize - startPose.x) / gridStep).toInt()
         val gridY = ((y + halfGridSize - startPose.y) / gridStep).toInt()
 
@@ -113,8 +130,7 @@ class LocalPlanner(
         var found = false
         var count = 0
         while (found == false && count < container.size) {
-            val checkDist = robotSize + staticObstacleSize
-            if (withinFast(container[count].x, x, checkDist) && withinFast(container[count].y, y, checkDist)) {
+            if (withinFast(container[count].x, x, clearance) && withinFast(container[count].y, y, clearance)) {
                 found = true
             }
             count++
@@ -128,7 +144,8 @@ class LocalPlanner(
         if (pose != null) {
             val deltaXpos = pose.x - x
             val deltaYpos = pose.y - y
-            return (deltaXpos * deltaXpos) + (deltaYpos * deltaYpos) + FloatMath.abs(pose.heading - heading)
+            val deltaHeading = Math.IEEEremainder((pose.heading - heading).toDouble(), 2 * Math.PI).toFloat()
+            return (deltaXpos * deltaXpos) + (deltaYpos * deltaYpos) + FloatMath.abs(deltaHeading)
         }
         return Float.MAX_VALUE
     }

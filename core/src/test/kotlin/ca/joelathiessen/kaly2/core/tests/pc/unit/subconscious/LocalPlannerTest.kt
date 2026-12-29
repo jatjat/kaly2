@@ -139,4 +139,44 @@ class LocalPlannerTest {
         assertEquals(plan.angle, 0.4f, EPSILON)
         assertEquals(plan.distance, 4.9f, EPSILON)
     }
+
+    @Test
+    fun testDrivesAwayFromAWallItIsTooCloseTo() {
+        val staticObstacles = ArrayList<Measurement>()
+        for (y in -10 until 10 step 1) {
+            staticObstacles += makeMeasurement(-1f, y.toFloat())
+        }
+        val desiredPath = arrayListOf(RobotPose(1, 0f, 5f, 0f, 0f))
+
+        val planner = LocalPlanner(0.25f, 0.1f, 0.1f, 5.0f, 100.0f, 1.0f)
+        val plan = planner.makePlan(staticObstacles, RobotPose(0, 0f, 0f, 0f, 0f), 1.0f, 10.0f, desiredPath)
+
+        assertEquals(5f, plan.distance, 0.11f)
+    }
+
+    @Test
+    fun testDrivesNoCloserToAWallItIsTooCloseTo() {
+        val staticObstacles = ArrayList<Measurement>()
+        for (y in -10 until 10 step 1) {
+            staticObstacles += makeMeasurement(1f, y.toFloat())
+        }
+        val desiredPath = arrayListOf(RobotPose(1, 0f, 5f, 0f, 0f))
+
+        val planner = LocalPlanner(0.25f, 0.1f, 0.1f, 5.0f, 100.0f, 1.0f)
+        val plan = planner.makePlan(staticObstacles, RobotPose(0, 0f, 0f, 0f, 0f), 1.0f, 10.0f, desiredPath)
+
+        assertEquals(0f, plan.endX, EPSILON)
+    }
+
+    @Test
+    fun testTurnsTheShortWayAfterSeveralLaps() {
+        val threeLaps = (3 * 2 * Math.PI).toFloat()
+        val desiredPath = arrayListOf(RobotPose(1, 0f, 0f, 0f, 1.0f))
+
+        val planner = LocalPlanner(0.25f, 0.1f, 0.1f, 5.0f, 100.0f, 1.0f)
+        val plan = planner.makePlan(ArrayList(), RobotPose(0, 0f, 0f, 0f, threeLaps), 1.1f, 10.0f, desiredPath)
+
+        assertEquals(1.0f, plan.angle, EPSILON)
+        assertEquals(0.0f, plan.distance, EPSILON)
+    }
 }
