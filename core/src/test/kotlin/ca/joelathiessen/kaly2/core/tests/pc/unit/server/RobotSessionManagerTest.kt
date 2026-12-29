@@ -5,11 +5,11 @@ import ca.joelathiessen.kaly2.core.server.RobotSessionFactoryResult
 import ca.joelathiessen.kaly2.core.server.RobotSessionManager
 import ca.joelathiessen.kaly2.core.server.SimRobotSessionFactory
 import ca.joelathiessen.kaly2.core.server.messages.RTMsg
-import com.nhaarman.mockito_kotlin.any
-import com.nhaarman.mockito_kotlin.anyOrNull
-import com.nhaarman.mockito_kotlin.mock
-import com.nhaarman.mockito_kotlin.verify
-import com.nhaarman.mockito_kotlin.whenever
+import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 import org.junit.Assert.assertFalse
 import org.junit.Test
 

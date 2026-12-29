@@ -4,8 +4,8 @@ import ca.joelathiessen.kaly2.core.Measurement
 import ca.joelathiessen.kaly2.core.subconscious.Subconscious
 import ca.joelathiessen.kaly2.core.subconscious.sensor.Kaly2PulsedLightLidarLiteV2
 import ca.joelathiessen.kaly2.core.subconscious.sensor.Spinner
-import com.nhaarman.mockito_kotlin.any
-import com.nhaarman.mockito_kotlin.doAnswer
+import org.mockito.kotlin.any
+import org.mockito.kotlin.doAnswer
 import lejos.robotics.localization.OdometryPoseProvider
 import lejos.robotics.navigation.MovePilot
 import lejos.robotics.navigation.Pose

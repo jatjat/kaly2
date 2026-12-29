@@ -4,11 +4,11 @@ import ca.joelathiessen.kaly2.core.server.KalyWebSocket
 import ca.joelathiessen.kaly2.core.server.RobotSession
 import ca.joelathiessen.kaly2.core.server.RobotSessionManager
 import com.google.gson.JsonParser
-import com.nhaarman.mockito_kotlin.any
-import com.nhaarman.mockito_kotlin.argumentCaptor
-import com.nhaarman.mockito_kotlin.mock
-import com.nhaarman.mockito_kotlin.verify
-import com.nhaarman.mockito_kotlin.whenever
+import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 import org.eclipse.jetty.websocket.WebSocket
 import org.junit.Assert.assertEquals
 import org.junit.Test

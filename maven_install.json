@@ -4,7 +4,6 @@
     "com.github.salomonbrys.kotson:kotson": 282299626,
     "com.google.code.gson:gson": 1072587636,
     "com.h2database:h2": -2080821441,
-    "com.nhaarman:mockito-kotlin": 3827733,
     "gov.nist.math:jama": -1827200733,
     "joda-time:joda-time": -187295576,
     "junit:junit": 1849086067,
@@ -22,7 +21,8 @@
     "org.jetbrains.kotlin:kotlin-reflect": -1806966424,
     "org.jetbrains.kotlin:kotlin-runtime": 2125520387,
     "org.jetbrains.kotlin:kotlin-stdlib": -84985713,
-    "org.mockito:mockito-core": 976565551,
+    "org.mockito.kotlin:mockito-kotlin": 1543031337,
+    "org.mockito:mockito-core": 2031228378,
     "org.slf4j:slf4j-api": 334857218,
     "repositories": -1949687017
   },
@@ -30,14 +30,13 @@
     "com.github.salomonbrys.kotson:kotson": 478326144,
     "com.google.code.gson:gson": 1862043778,
     "com.h2database:h2": -1239839677,
-    "com.nhaarman:mockito-kotlin": 2102632902,
     "gov.nist.math:jama": 1887634524,
     "javax.servlet:servlet-api": 1949759031,
     "joda-time:joda-time": 1444653929,
     "junit:junit": -643342642,
     "mysql:mysql-connector-java": 394274383,
-    "net.bytebuddy:byte-buddy": -91871923,
-    "net.bytebuddy:byte-buddy-agent": -1200741159,
+    "net.bytebuddy:byte-buddy": 858364056,
+    "net.bytebuddy:byte-buddy-agent": -433855907,
     "org.eclipse.jetty:jetty-continuation": -1389029505,
     "org.eclipse.jetty:jetty-http": -1275456541,
     "org.eclipse.jetty:jetty-io": -1576487153,
@@ -49,8 +48,8 @@
     "org.eclipse.jetty:jetty-websocket": -1243321092,
     "org.eclipse.jetty:jetty-xml": -1196609220,
     "org.hamcrest:hamcrest-core": 649657847,
-    "org.mockito:mockito-core": 1602741172,
-    "org.objenesis:objenesis": -1789524489,
+    "org.mockito.kotlin:mockito-kotlin": -1708556153,
+    "org.mockito:mockito-core": 869067950,
     "org.slf4j:slf4j-api": 78054556
   },
   "artifacts": {
@@ -71,12 +70,6 @@
         "jar": "0a05f4a0d5b85840148aadce63a423b5d3c36ef44756389b4faad08d2733faf5"
       },
       "version": "1.4.196"
-    },
-    "com.nhaarman:mockito-kotlin": {
-      "shasums": {
-        "jar": "33a1d2eb3b6ec4d82cff85b651fbb3e6b4dd0ef6a6399da94cc8b3246381cf86"
-      },
-      "version": "1.5.0"
     },
     "gov.nist.math:jama": {
       "shasums": {
@@ -110,15 +103,15 @@
     },
     "net.bytebuddy:byte-buddy": {
       "shasums": {
-        "jar": "917758b3c651e278a15a029ba1d42dbf802d8b0e1fe2aa4b81c5750c64f461c1"
+        "jar": "bb78cc9d290d13e27e86fe89fb171521516a33c9822a528c0f151bece5790276"
       },
-      "version": "1.6.14"
+      "version": "1.18.17"
     },
     "net.bytebuddy:byte-buddy-agent": {
       "shasums": {
-        "jar": "c141a2d6809c3eeff4a43d25992826abccebdd4b793af3e7a5f346e88ae73a33"
+        "jar": "4d72f491b272f461d9476018aada019fa366ddb07a6feece9340bb5b5ab64bdd"
       },
-      "version": "1.6.14"
+      "version": "1.18.17"
     },
     "org.eclipse.jetty:jetty-continuation": {
       "shasums": {
@@ -186,17 +179,17 @@
       },
       "version": "1.3"
     },
+    "org.mockito.kotlin:mockito-kotlin": {
+      "shasums": {
+        "jar": "909e020d62f3c034f6f77055df7efa0d52ed1f6108ba8f57d92532d5cc312c28"
+      },
+      "version": "6.4.0"
+    },
     "org.mockito:mockito-core": {
       "shasums": {
-        "jar": "a2bb9b8b40d81bb02ccb84259524c0f4911f73c6577bfc7ddd940b8fc729b6e6"
+        "jar": "46a226f2a021720a8fef4cf72e2a2b4029303f6306797443b1c028951305514c"
       },
-      "version": "2.8.9"
-    },
-    "org.objenesis:objenesis": {
-      "shasums": {
-        "jar": "293328e1b0d31ed30bb89fca542b6c52fac00989bb0e62eb9d98d630c4dd6b7c"
-      },
-      "version": "2.5"
+      "version": "5.25.0"
     },
     "org.slf4j:slf4j-api": {
       "shasums": {
@@ -208,9 +201,6 @@
   "dependencies": {
     "com.github.salomonbrys.kotson:kotson": [
       "com.google.code.gson:gson"
-    ],
-    "com.nhaarman:mockito-kotlin": [
-      "org.mockito:mockito-core"
     ],
     "junit:junit": [
       "org.hamcrest:hamcrest-core"
@@ -244,10 +234,12 @@
     "org.eclipse.jetty:jetty-xml": [
       "org.eclipse.jetty:jetty-util"
     ],
+    "org.mockito.kotlin:mockito-kotlin": [
+      "org.mockito:mockito-core"
+    ],
     "org.mockito:mockito-core": [
       "net.bytebuddy:byte-buddy",
-      "net.bytebuddy:byte-buddy-agent",
-      "org.objenesis:objenesis"
+      "net.bytebuddy:byte-buddy-agent"
     ]
   },
   "packages": {
@@ -299,10 +291,6 @@
       "org.h2.upgrade",
       "org.h2.util",
       "org.h2.value"
-    ],
-    "com.nhaarman:mockito-kotlin": [
-      "com.nhaarman.mockito_kotlin",
-      "com.nhaarman.mockito_kotlin.createinstance"
     ],
     "gov.nist.math:jama": [
       "Jama",
@@ -379,6 +367,7 @@
       "net.bytebuddy.description.field",
       "net.bytebuddy.description.method",
       "net.bytebuddy.description.modifier",
+      "net.bytebuddy.description.module",
       "net.bytebuddy.description.type",
       "net.bytebuddy.dynamic",
       "net.bytebuddy.dynamic.loading",
@@ -400,14 +389,18 @@
       "net.bytebuddy.jar.asm",
       "net.bytebuddy.jar.asm.commons",
       "net.bytebuddy.jar.asm.signature",
+      "net.bytebuddy.jar.asmjdkbridge",
       "net.bytebuddy.matcher",
       "net.bytebuddy.pool",
       "net.bytebuddy.utility",
+      "net.bytebuddy.utility.dispatcher",
+      "net.bytebuddy.utility.nullability",
       "net.bytebuddy.utility.privilege",
       "net.bytebuddy.utility.visitor"
     ],
     "net.bytebuddy:byte-buddy-agent": [
-      "net.bytebuddy.agent"
+      "net.bytebuddy.agent",
+      "net.bytebuddy.agent.utility.nullability"
     ],
     "org.eclipse.jetty:jetty-continuation": [
       "org.eclipse.jetty.continuation"
@@ -468,14 +461,20 @@
       "org.hamcrest.core",
       "org.hamcrest.internal"
     ],
+    "org.mockito.kotlin:mockito-kotlin": [
+      "org.mockito.kotlin",
+      "org.mockito.kotlin.internal"
+    ],
     "org.mockito:mockito-core": [
       "org.mockito",
       "org.mockito.configuration",
+      "org.mockito.creation.instance",
       "org.mockito.exceptions.base",
       "org.mockito.exceptions.misusing",
       "org.mockito.exceptions.stacktrace",
       "org.mockito.exceptions.verification",
       "org.mockito.exceptions.verification.junit",
+      "org.mockito.exceptions.verification.opentest4j",
       "org.mockito.hamcrest",
       "org.mockito.internal",
       "org.mockito.internal.configuration",
@@ -485,7 +484,10 @@
       "org.mockito.internal.configuration.plugins",
       "org.mockito.internal.creation",
       "org.mockito.internal.creation.bytebuddy",
+      "org.mockito.internal.creation.bytebuddy.access",
+      "org.mockito.internal.creation.bytebuddy.codegen",
       "org.mockito.internal.creation.instance",
+      "org.mockito.internal.creation.proxy",
       "org.mockito.internal.creation.settings",
       "org.mockito.internal.creation.util",
       "org.mockito.internal.debugging",
@@ -497,9 +499,8 @@
       "org.mockito.internal.handler",
       "org.mockito.internal.invocation",
       "org.mockito.internal.invocation.finder",
-      "org.mockito.internal.invocation.realmethod",
+      "org.mockito.internal.invocation.mockref",
       "org.mockito.internal.junit",
-      "org.mockito.internal.junit.util",
       "org.mockito.internal.listeners",
       "org.mockito.internal.matchers",
       "org.mockito.internal.matchers.apachecommons",
@@ -527,21 +528,9 @@
       "org.mockito.mock",
       "org.mockito.plugins",
       "org.mockito.quality",
-      "org.mockito.runners",
       "org.mockito.session",
       "org.mockito.stubbing",
       "org.mockito.verification"
-    ],
-    "org.objenesis:objenesis": [
-      "org.objenesis",
-      "org.objenesis.instantiator",
-      "org.objenesis.instantiator.android",
-      "org.objenesis.instantiator.annotations",
-      "org.objenesis.instantiator.basic",
-      "org.objenesis.instantiator.gcj",
-      "org.objenesis.instantiator.perc",
-      "org.objenesis.instantiator.sun",
-      "org.objenesis.strategy"
     ],
     "org.slf4j:slf4j-api": [
       "org.slf4j",
@@ -555,7 +544,6 @@
       "com.github.salomonbrys.kotson:kotson",
       "com.google.code.gson:gson",
       "com.h2database:h2",
-      "com.nhaarman:mockito-kotlin",
       "gov.nist.math:jama",
       "javax.servlet:servlet-api",
       "joda-time:joda-time",
@@ -574,8 +562,8 @@
       "org.eclipse.jetty:jetty-websocket",
       "org.eclipse.jetty:jetty-xml",
       "org.hamcrest:hamcrest-core",
+      "org.mockito.kotlin:mockito-kotlin",
       "org.mockito:mockito-core",
-      "org.objenesis:objenesis",
       "org.slf4j:slf4j-api"
     ]
   },
