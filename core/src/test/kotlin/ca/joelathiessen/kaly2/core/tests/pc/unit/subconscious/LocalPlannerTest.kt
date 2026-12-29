@@ -2,9 +2,11 @@ package ca.joelathiessen.kaly2.core.tests.pc.unit.subconscious
 
 import ca.joelathiessen.kaly2.core.Measurement
 import ca.joelathiessen.kaly2.core.odometry.RobotPose
+import ca.joelathiessen.kaly2.core.subconscious.LocalPlan
 import ca.joelathiessen.kaly2.core.subconscious.LocalPlanner
 import ca.joelathiessen.util.FloatMath
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.junit.MockitoJUnitRunner
@@ -166,6 +168,25 @@ class LocalPlannerTest {
         val plan = planner.makePlan(staticObstacles, RobotPose(0, 0f, 0f, 0f, 0f), 1.0f, 10.0f, desiredPath)
 
         assertEquals(0f, plan.endX, EPSILON)
+    }
+
+    @Test
+    fun testPlansTheSameWhereverTheRobotIs() {
+        fun planAt(x: Float, y: Float): LocalPlan {
+            val obstacles = ArrayList<Measurement>()
+            for (offset in -10 until 1) {
+                obstacles += makeMeasurement(x + 5f, y + offset - 0.5f, RobotPose(0, 0f, x, y, 0f))
+            }
+            val desiredPath = arrayListOf(RobotPose(1, 0f, x + 5f, y, 0f))
+            return LocalPlanner(0.25f, 0.1f, 0.1f, 5.0f, 100.0f, 1.0f).makePlan(obstacles, RobotPose(0, 0f, x, y, 0f), 1f, 10f, desiredPath)
+        }
+
+        val plan = planAt(0f, 0f)
+        assertTrue("goes around the wall", plan.angle > 0.2f && plan.distance > 4f)
+        listOf(-512f to -512f, 1024f to -2048f, -2048f to 1024f).forEach { (x, y) ->
+            assertEquals("angle at $x, $y", plan.angle, planAt(x, y).angle, 0.11f)
+            assertEquals("distance at $x, $y", plan.distance, planAt(x, y).distance, 0.11f)
+        }
     }
 
     @Test

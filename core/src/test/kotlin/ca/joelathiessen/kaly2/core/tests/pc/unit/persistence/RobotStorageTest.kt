@@ -112,7 +112,7 @@ class RobotStorageTest {
             particles.add(Pose(i * 0.1f, i * 0.2f, i * 0.3f))
         }
 
-        val results = RobotCoreActedResults(0L, features, obstacles, slamPose, maneuvers,
+        val results = RobotCoreActedResults(System.currentTimeMillis(), features, obstacles, slamPose, maneuvers,
                 globalPlannerPaths, subconcResults, particles, 1L)
 
         val timeStepFuture = robot.saveTimeStep(results)

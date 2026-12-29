@@ -29,7 +29,7 @@ class KalyServer(
     private val minSimStepTime: Long = DEFAULT_MIN_SIM_STEP_TIME
 ) {
 
-    private val robotSessionManager: RobotSessionManager
+    val robotSessionManager: RobotSessionManager
 
     val inprocessAPI: ApplicationAPI
 
