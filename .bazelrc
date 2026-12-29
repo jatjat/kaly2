@@ -12,8 +12,10 @@ test --test_output=errors
 # Download protoc, which the Android rules use, instead of spending minutes compiling it
 common --@protobuf//bazel/toolchains:prefer_prebuilt_protoc
 
-# ktlint needs Java 17 or newer, and has to run here to change the real files
-run:format --java_runtime_version=remotejdk_25
+# Run things on Java 25, like the live server. Tests stay on Java 8, which Mockito 2 needs
+run --java_runtime_version=remotejdk_25
+
+# ktlint has to run here to change the real files
 run:format --run_in_cwd
 
 # CI keeps the unpacked tools (JDKs, Kotlin compiler, libraries) and the build outputs
