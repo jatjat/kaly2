@@ -1,0 +1,47 @@
+load("@rules_java//java:java_binary.bzl", "java_binary")
+load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_library", "kt_jvm_test")
+
+filegroup(
+    name = "kotlin_files",
+    srcs = glob(["src/**/*.kt"]),
+    visibility = ["//:__pkg__"],
+)
+
+kt_jvm_library(
+    name = "window",
+    srcs = glob(["src/main/kotlin/**/*.kt"]),
+    deps = [
+        "//core",
+        "//core:ev3classes",
+    ],
+)
+
+# bazel run //desktop
+java_binary(
+    name = "desktop",
+    main_class = "ca.joelathiessen.kaly2.desktop.Main",
+    runtime_deps = [":window"],
+)
+
+kt_jvm_test(
+    name = "SettingsFormTest",
+    srcs = ["src/test/kotlin/ca/joelathiessen/kaly2/desktop/SettingsFormTest.kt"],
+    test_class = "ca.joelathiessen.kaly2.desktop.SettingsFormTest",
+    deps = [
+        ":window",
+        "//core",
+        "@maven//:junit_junit",
+    ],
+)
+
+kt_jvm_test(
+    name = "MapViewTest",
+    srcs = ["src/test/kotlin/ca/joelathiessen/kaly2/desktop/MapViewTest.kt"],
+    test_class = "ca.joelathiessen.kaly2.desktop.MapViewTest",
+    deps = [
+        ":window",
+        "//core",
+        "//core:ev3classes",
+        "@maven//:junit_junit",
+    ],
+)

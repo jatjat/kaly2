@@ -73,4 +73,9 @@ To build the Docker image and load it into Docker as `kaly2:local`:
 bazel run //core:image_load
 ```
 
-To preview functionality not yet available on the website, you can run an acceptance test such as `MainLoopDemo` in `MainLoopView.kt` with `bazel run //core:MainLoopDemo`.
+To run the simulation in a desktop window on a Mac or Linux, with the website's controls (close the webserver first, they share a database):
+```
+bazel run //desktop
+```
+
+The algorithms also have their own demos, such as `bazel run //core:FastSLAMDemo`.
