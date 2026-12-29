@@ -234,7 +234,7 @@ class RobotSession(
             val slamPose = RTPose(sInfo.slamPose)
             val odoPose = RTPose(sInfo.odoPose)
 
-            val realPose = if ( sInfo.realPose != null) RTPose(sInfo.realPose) else null
+            val realPose = if (sInfo.realPose != null) RTPose(sInfo.realPose) else null
             RTSlamInfoMsg(sid, sInfo.itrNum, sInfo.timestamp, particles, features, slamPose, odoPose, realPose)
         }
 

@@ -47,9 +47,19 @@ bazel run //core:replay -- <number>
 ```
 Replay it before starting the server again, because that clears the database.
 
-To run the JUnit tests:
+To run the JUnit tests and check the code style with ktlint:
 ```
 bazel test //...
+```
+
+To fix the code style:
+```
+bazel run --config=format //:ktlint_format
+```
+
+To copy the EV3 program to a brick running leJOS with Java 8, and start it (leave out `-r` to only copy it):
+```
+bazel run //ev3:deploy -- -r -n <the brick's IP address>
 ```
 
 To build the Docker image and load it into Docker as `kaly2:local`:
