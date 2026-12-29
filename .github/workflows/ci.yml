@@ -263,7 +263,14 @@ jobs:
           SITE_KEY: ${{ steps.secrets.outputs.site_key }}
           OTHER_TAG: ${{ steps.refs.outputs.other_tag }}
         run: |
-          cr() { gcloud run "$@" --project "$PROJECT" --region us-central1 --quiet; }
+          # Fails if another branch's preview is deploying at the same moment, so try 3 times
+          cr() {
+            for _ in 1 2 3; do
+              gcloud run "$@" --project "$PROJECT" --region us-central1 --quiet && return
+              sleep 20
+            done
+            return 1
+          }
           reg="us-central1-docker.pkg.dev/$PROJECT/site"
           host() { echo "https://$1---$2-$PROJECT_NUMBER.us-central1.run.app"; }
           # kaly2's simulation needs 4 CPUs to stay above 30 steps a second from a cold start,
