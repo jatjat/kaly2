@@ -1,7 +1,7 @@
 load("@rules_android//android:rules.bzl", "android_binary")
 load("@rules_java//java:java_library.bzl", "java_library")
 load("@rules_java//java:java_plugin.bzl", "java_plugin")
-load("@rules_kotlin//kotlin:android.bzl", "kt_android_library")
+load("@rules_kotlin//kotlin:android.bzl", "kt_android_library", "kt_android_local_test")
 
 filegroup(
     name = "kotlin_files",
@@ -72,4 +72,70 @@ android_binary(
     },
     tags = MANUAL,
     deps = [":app"],
+)
+
+# Tells Robolectric, which runs the tests, where to find Android 17
+genrule(
+    name = "robolectric_properties",
+    srcs = ["@robolectric_android_17//file"],
+    outs = ["robolectric-deps.properties"],
+    cmd = "echo 'org.robolectric\\:android-all-instrumented\\:17-robolectric-16653203-i7=../../$(rlocationpath @robolectric_android_17//file)' > $@",
+    tags = MANUAL,
+)
+
+kt_android_library(
+    name = "test_files",
+    testonly = True,
+    srcs = glob(["src/test/kotlin/**/*.kt"]),
+    custom_package = "ca.joelathiessen.kaly2.android.tests",
+    tags = MANUAL,
+    deps = [
+        ":app",
+        "//core",
+        "@android_maven//:androidx_test_core",
+        "@android_maven//:com_google_android_material_material",
+        "@android_maven//:junit_junit",
+        "@android_maven//:org_robolectric_robolectric",
+        "@android_maven//:org_robolectric_shadows_framework",
+    ],
+)
+
+TESTS = {
+    "AndroidImageTest": "",
+    "BluetoothSerialConnectionTest": "",
+    "LocalRobotSessionApiServiceTest": "repository.",
+    "MainActivityPresenterTest": "ui.main.",
+    "MainActivityTest": "ui.main.",
+    "RobotOnScreenTest": "ui.main.",
+    "RobotSessionRepositoryTest": "repository.",
+}
+
+# One target per test class, e.g. bazel test //app:MainActivityTest
+[
+    kt_android_local_test(
+        name = name,
+        custom_package = "ca.joelathiessen.kaly2.android",
+        data = [
+            ":robolectric_properties",
+            "@robolectric_android_17//file",
+        ],
+        # The app keeps its database in the home folder
+        jvm_flags = ["-Duser.home=$${TEST_TMPDIR}"],
+        manifest = "src/main/AndroidManifest.xml",
+        manifest_values = {
+            "minSdkVersion": "31",
+            "targetSdkVersion": "37",
+        },
+        robolectric_properties_file = ":robolectric_properties",
+        tags = MANUAL,
+        test_class = "ca.joelathiessen.kaly2.android." + package + name,
+        deps = [":test_files"],
+    )
+    for name, package in TESTS.items()
+]
+
+test_suite(
+    name = "tests",
+    tags = MANUAL,
+    tests = TESTS.keys(),
 )

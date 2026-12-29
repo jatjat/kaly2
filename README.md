@@ -68,6 +68,11 @@ android --sdk=$ANDROID_HOME sdk install "platforms;android-37.2" "build-tools;37
 bazel build //app:kaly2
 ```
 
+To run the app's tests, which need the same SDK but no phone:
+```
+bazel test //app:tests
+```
+
 To build the Docker image and load it into Docker as `kaly2:local`:
 ```
 bazel run //core:image_load
