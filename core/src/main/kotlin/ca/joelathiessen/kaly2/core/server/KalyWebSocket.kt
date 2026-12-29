@@ -81,11 +81,6 @@ class KalyWebSocket(private val robotSessionManager: RobotSessionManager) : WebS
                     session = null
                     subscribeToNewRobot()
                 }
-                // The February 2018 page starts a robot without subscribing to one first.
-                // Remove once the 2018-19 page is on the live site
-                if (session == null) {
-                    subscribeToNewRobot()
-                }
                 val running = session?.applyRobotSessionSettings(settings)
                 connection.sendMessage(gson.toJson(RTMsg(RobotSessionSettingsResponse(session?.sid, running ?: false))))
             }
