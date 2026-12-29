@@ -179,6 +179,7 @@ class KalyServer(
 
     fun configureRealFactory(robotConnectionCreator: SerialConnectionCreator, sensorConnectionCreator: SerialConnectionCreator): RealRobotSessionFactory {
         val WHEEL_RADIUS = 10.0f
+        val WHEEL_BASE = 20.0f
         val MAX_DRIVE_ANGLE = 1f
         val MAX_SPEED_RADS_PER_SECOND = 2.0f
         val MAX_ROT = 1.0f
@@ -224,7 +225,7 @@ class KalyServer(
         }())
 
         val persistentStorage = PersistentStorage(uniqueServerName, dbInit = dbInit, dropTablesFirst = dropTablesFirst)
-        return RealRobotSessionFactory(WHEEL_RADIUS, MAX_DRIVE_ANGLE, MAX_SPEED_RADS_PER_SECOND, ROBOT_SIZE,
+        return RealRobotSessionFactory(WHEEL_RADIUS, WHEEL_BASE, MAX_DRIVE_ANGLE, MAX_SPEED_RADS_PER_SECOND, ROBOT_SIZE,
                 MAX_ROT, DIST_TO_SPEED_CONV, DEFAULT_NUM_PARTICLES, DEFAULT_DIST_VARIANCE, DEFAULT_ANG_VARIANCE,
                 IDENTITY_VARIANCE, LINE_THRESHOLD, CHECK_WITHIN_ANGLE, MAX_RATIO, LCL_PLN_ROT_STEP, LCL_PLN_DIST_STEP,
                 LCL_PLN_GRID_STEP, LCL_PLN_GRID_SIZE, OBS_SIZE, SEARCH_DIST, GBL_PTH_PLN_STEP_DIST, GBL_PTH_PLN_ITRS,
