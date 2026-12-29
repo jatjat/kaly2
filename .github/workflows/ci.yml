@@ -77,6 +77,11 @@ jobs:
           path: kaly2
           persist-credentials: false
 
+      - name: Warn if the repos' copies of this file differ
+        run: |
+          cmp website/.github/workflows/ci.yml kaly2/.github/workflows/ci.yml ||
+            echo "::warning::ci.yml is meant to be the same in both repos, but it isn't"
+
       - id: auth
         uses: google-github-actions/auth@v3
         with:
@@ -146,14 +151,16 @@ jobs:
           cache-from: type=gha,scope=website
           cache-to: ${{ steps.refs.outputs.this == 'website' && 'type=gha,mode=max,scope=website' || '' }}
 
-      # The website's own CI also checks it keeps running when kaly2 can't be reached
-      - name: Test the website with kaly2 unreachable
+      # The website's own CI also checks that the Cloudflare Worker lets all its files through, and
+      # that it keeps running when kaly2 can't be reached
+      - name: Test the website by itself
         if: steps.refs.outputs.this == 'website'
         run: |
           docker run -d --name website-no-kaly2 --network host -e PORT=3102 \
             -e WS_ADDR=ws://127.0.0.1:9/api/ws/robot website:local
-          docker run --rm --network host -v "$PWD/website/ci:/ci:ro" node:22.20.0-alpine \
-            node /ci/website-server-test.mjs
+          docker run --rm --network host -v "$PWD/website:/website:ro" \
+            -e BUILT_FILES="$(docker exec website-no-kaly2 ls dist)" node:22.20.0-alpine \
+            node /website/ci/website-server-test.mjs
 
       # Saved again only when kaly2's dependencies or Bazel settings change
       - name: Restore Bazel's tools

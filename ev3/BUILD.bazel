@@ -14,7 +14,10 @@ java_import(
 filegroup(
     name = "kotlin_files",
     srcs = glob(["src/**/*.kt"]),
-    visibility = ["//:__pkg__"],
+    visibility = [
+        "//:__pkg__",
+        "//checks:__pkg__",
+    ],
 )
 
 kt_jvm_library(

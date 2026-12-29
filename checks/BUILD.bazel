@@ -1,0 +1,35 @@
+load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_test")
+
+# Simple checks of the source and settings, for mistakes that were made before
+
+filegroup(
+    name = "kotlin_files",
+    srcs = glob(["*.kt"]),
+    visibility = ["//:__pkg__"],
+)
+
+kt_jvm_test(
+    name = "BannedCodeTest",
+    size = "small",
+    srcs = ["BannedCodeTest.kt"],
+    data = [
+        "//app:kotlin_files",
+        "//core:kotlin_files",
+        "//desktop:kotlin_files",
+        "//ev3:kotlin_files",
+    ],
+    test_class = "BannedCodeTest",
+    deps = ["@maven//:junit_junit"],
+)
+
+kt_jvm_test(
+    name = "DeploySettingsTest",
+    size = "small",
+    srcs = ["DeploySettingsTest.kt"],
+    data = [
+        "//:.github/workflows/ci.yml",
+        "//:k8s/kaly2.yaml",
+    ],
+    test_class = "DeploySettingsTest",
+    deps = ["@maven//:junit_junit"],
+)
