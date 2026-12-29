@@ -9,6 +9,10 @@ common --javacopt=-Xlint:-options
 
 test --test_output=errors
 
+# ktlint needs Java 17 or newer, and has to run here to change the real files
+run:format --java_runtime_version=remotejdk_25
+run:format --run_in_cwd
+
 # CI keeps the unpacked tools (JDKs, Kotlin compiler, libraries) and the build outputs
 # in GitHub's cache between runs
 common:ci --repo_contents_cache=~/.cache/bazel-tools

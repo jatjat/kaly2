@@ -19,8 +19,8 @@ class EventContainer<T>(
         private val handlers: MutableSet<(sender: Any, eventArgs: T) -> Unit>,
         private val onHandlerAdded: (() -> Unit)? = null,
         private val onHandlerRemoved: (() -> Unit)? = null
-    )
-        : Event<T> {
+    ) :
+        Event<T> {
         @Synchronized
         override operator fun plusAssign(handler: (sender: Any, eventArgs: T) -> Unit) {
             handlers.add(handler)

@@ -379,8 +379,8 @@ class RobotStorage(
                     .innerJoin(SessionHistoryTable)
                     .select {
                         (IterationTable.sessionHistory eq sessionHistory.id)
-                            .and (IterationTable.itrNum greaterEq firstItr)
-                            .and (IterationTable.itrTime lessEq lastItr)
+                            .and(IterationTable.itrNum greaterEq firstItr)
+                            .and(IterationTable.itrTime lessEq lastItr)
                     }
                     .orderBy(IterationTable.itrNum, false)
                     .toList()

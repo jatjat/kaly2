@@ -1,2 +1,33 @@
-# The build is in core/BUILD.bazel. This file makes the root a package, which
-# MODULE.bazel needs to find maven_install.json.
+load("@rules_java//java:java_binary.bzl", "java_binary")
+load("@rules_java//java:java_import.bzl", "java_import")
+
+# The server's build is in core/BUILD.bazel, and the EV3 program's in ev3/BUILD.bazel. This file
+# makes the root a package, which MODULE.bazel needs to find maven_install.json.
+
+java_import(
+    name = "ktlint_jar",
+    jars = ["@ktlint//file"],
+)
+
+KOTLIN_FILES = [
+    "//core:kotlin_files",
+    "//ev3:kotlin_files",
+]
+
+# bazel run --config=format //:ktlint_format fixes the style where it can
+java_binary(
+    name = "ktlint_format",
+    args = ["-F"] + ["$(rootpaths %s)" % files for files in KOTLIN_FILES],
+    data = [".editorconfig"] + KOTLIN_FILES,
+    main_class = "io.github.ktlint.core.Main",
+    runtime_deps = [":ktlint_jar"],
+)
+
+# Checks the Kotlin code's style, as part of bazel test //...
+genrule(
+    name = "ktlint",
+    srcs = [".editorconfig"] + KOTLIN_FILES,
+    outs = ["ktlint.txt"],
+    cmd = "$(execpath :ktlint_format) " + " ".join(["$(execpaths %s)" % files for files in KOTLIN_FILES]) + " > $@ || (cat $@; exit 1)",
+    tools = [":ktlint_format"],
+)

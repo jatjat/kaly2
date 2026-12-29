@@ -9,6 +9,17 @@ MAIN = "src/main/kotlin/ca/joelathiessen/"
 
 TESTS = "src/test/kotlin/ca/joelathiessen/kaly2/core/tests/pc/"
 
+exports_files(
+    glob(["lib/leJOS_EV3_0.9.1-beta/lib/**/*.jar"]),
+    visibility = ["//ev3:__pkg__"],
+)
+
+filegroup(
+    name = "kotlin_files",
+    srcs = glob(["src/**/*.kt"]),
+    visibility = ["//:__pkg__"],
+)
+
 java_import(
     name = "ev3classes",
     jars = ["lib/leJOS_EV3_0.9.1-beta/lib/ev3/ev3classes.jar"],

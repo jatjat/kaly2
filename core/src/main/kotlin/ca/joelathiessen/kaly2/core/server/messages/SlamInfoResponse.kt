@@ -29,7 +29,7 @@ class RTPose(
     val y: Float,
     val theta: Float
 ) {
-    constructor(pose: RobotPose): this(pose.x, pose.y, pose.heading)
+    constructor(pose: RobotPose) : this(pose.x, pose.y, pose.heading)
 }
 
 class RTFeature(
@@ -37,7 +37,7 @@ class RTFeature(
     val angle: Float,
     val stdDev: Float
 ) {
-    constructor(feature: Feature): this(feature.distance, feature.angle, feature.stdDev)
+    constructor(feature: Feature) : this(feature.distance, feature.angle, feature.stdDev)
 }
 
 class RTLandmark(
@@ -45,7 +45,7 @@ class RTLandmark(
     val y: Float,
     val stdDev: Float
 ) {
-    constructor(landmark: Landmark): this(landmark.x, landmark.y, Math.sqrt(landmark.covariance.get(0, 0)).toFloat())
+    constructor(landmark: Landmark) : this(landmark.x, landmark.y, Math.sqrt(landmark.covariance.get(0, 0)).toFloat())
 }
 
 class RTParticle(
@@ -54,5 +54,5 @@ class RTParticle(
     val theta: Float,
     val Landmarks: List<RTLandmark>
 ) {
-    constructor(particle: Particle): this(particle.pose.x, particle.pose.y, particle.pose.heading, particle.landmarks.getList().map { RTLandmark(it) })
+    constructor(particle: Particle) : this(particle.pose.x, particle.pose.y, particle.pose.heading, particle.landmarks.getList().map { RTLandmark(it) })
 }

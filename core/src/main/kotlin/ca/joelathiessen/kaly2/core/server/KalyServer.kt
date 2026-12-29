@@ -61,7 +61,7 @@ class KalyServer(
     }
 
     fun serve() {
-        thread (name = "KalyServerWrapper") {
+        thread(name = "KalyServerWrapper") {
             val logger = StdErrLog()
             logger.level = StdErrLog.LEVEL_DEBUG
             Log.setLog(logger)

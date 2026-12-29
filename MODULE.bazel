@@ -54,6 +54,15 @@ maven.artifact(
 )
 use_repo(maven, "maven")
 
+http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
+
+http_file(
+    name = "ktlint",
+    downloaded_file_path = "ktlint.jar",
+    sha256 = "863fb449dff3d682a28eef9d00efec86e7da80228a413a11d235eda7472478e5",
+    url = "https://github.com/ktlint/ktlint/releases/download/2.0.0/ktlint",
+)
+
 oci = use_extension("@rules_oci//oci:extensions.bzl", "oci")
 
 # The same Java 8 runtime the image used before Bazel
