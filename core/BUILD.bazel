@@ -23,6 +23,7 @@ filegroup(
 java_import(
     name = "ev3classes",
     jars = ["lib/leJOS_EV3_0.9.1-beta/lib/ev3/ev3classes.jar"],
+    visibility = ["//desktop:__pkg__"],
 )
 
 # Exposed 0.8.6 was only published on Bintray, which shut down in 2021. Fetch it
@@ -48,7 +49,10 @@ kt_jvm_library(
     srcs = glob([MAIN + "**/*.kt"]),
     resource_strip_prefix = "core/src/main/resources",
     resources = glob(["src/main/resources/**"]),
-    visibility = ["//app:__pkg__"],
+    visibility = [
+        "//app:__pkg__",
+        "//desktop:__pkg__",
+    ],
     runtime_deps = [
         "@maven//:com_h2database_h2",
         "@maven//:mysql_mysql_connector_java",
@@ -177,7 +181,7 @@ WRONG_PACKAGE = {
     src.split("/")[-1][:-len(".kt")],
 )]]
 
-# The Swing demos, e.g. bazel run //core:MainLoopDemo
+# The Swing demos, e.g. bazel run //core:FastSLAMDemo
 kt_jvm_library(
     name = "demos",
     testonly = True,
@@ -195,6 +199,5 @@ kt_jvm_library(
 ) for demo in [
     "FastSLAMDemo",
     "FeatureDetectorDemo",
-    "MainLoopDemo",
     "RRTStarDemo",
 ]]
