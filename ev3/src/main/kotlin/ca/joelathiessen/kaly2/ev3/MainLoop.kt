@@ -34,10 +34,10 @@ class MainLoop {
     private val sensing = NXTRegulatedMotor(MotorPort.A)
     private val sensingLock = Any()
 
-    private val steering = NXTRegulatedMotor(MotorPort.A)
+    private val steering = NXTRegulatedMotor(MotorPort.B)
     private val steeringLock = Any()
 
-    private val driving = NXTRegulatedMotor(MotorPort.A)
+    private val driving = NXTRegulatedMotor(MotorPort.C)
     private val drivingLock = Any()
 
     private val readerLock = Any()
@@ -148,13 +148,15 @@ class MainLoop {
                                 }
                             }
                         }
-                        localReader.close()
                     } else {
                         Thread.sleep(NO_READ_INPUT_SLEEP_MS)
                     }
                 } catch (except: Exception) {
-                    println("Error reading input: ${except.stackTrace}")
+                    println("Error reading input: $except")
                     makeSafe()
+                    synchronized(readerLock) {
+                        reader = null
+                    }
                 }
             }
         }

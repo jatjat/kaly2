@@ -32,12 +32,15 @@ import ca.joelathiessen.kaly2.core.subconscious.RobotPilot
 import ca.joelathiessen.kaly2.core.subconscious.SubconsciousActed
 import ca.joelathiessen.kaly2.core.subconscious.sensor.Kaly2Sensor
 import ca.joelathiessen.kaly2.core.subconscious.sensor.Spinnable
+import ca.joelathiessen.util.FloatMath
+import ca.joelathiessen.util.rotate
 import org.joda.time.DateTime
 import java.util.Random
 import java.util.concurrent.atomic.AtomicBoolean
 
 class RealRobotSessionFactory(
     private val wheelRadius: Float,
+    private val wheelBase: Float,
     private val maxDriveAngle: Float,
     private val maxSpeedRadsPerSec: Float,
     private val robotSize: Float,
@@ -92,12 +95,12 @@ class RealRobotSessionFactory(
             val robotTextMessenger = TextMessenger(robotSerialCreator)
             val robotComm = RobotComm(robotTextMessenger)
 
-            val realPilot = RealPilot(robotComm, wheelRadius, maxDriveAngle, maxSpeedRadsPerSec, distToSpeedConv, startPose, maxRot)
+            val realPilot = RealPilot(robotComm, wheelRadius, wheelBase, maxDriveAngle, maxSpeedRadsPerSec, distToSpeedConv, startPose, maxRot)
             val realSpinner = RealSpinner(robotComm)
 
             val sensorMessenger = TextMessenger(sensorSerialCreator)
             val sensorComm = DistSensorComm(sensorMessenger)
-            val realSensor = RealSensor(sensorComm)
+            val realSensor = RealSensor(sensorComm, robotComm, { realPilot.poses.odoPose.heading })
 
             return RobotSessionFactoryResult.LocalRobotSession(RobotSession(robotStorage.sid,
                     sessionStoppedWithNoSubscribersHandler, startPose, initalGoalPose, realPilot, realSpinner,
@@ -139,6 +142,7 @@ class RealRobotSessionFactory(
 class RealPilot(
     private val robotComm: RobotComm,
     private val wheelRadius: Float,
+    private val wheelBase: Float,
     private val maxDriveAngle: Float,
     private val maxSpeedRadsPerSec: Float,
     private val distToSpeedConv: Float,
@@ -156,20 +160,22 @@ class RealPilot(
     init {
         robotComm.subscribeToRobotInfo { info ->
             val pose = synchronized(pilotPosesLock) {
-                RobotPose(pilotPoses.odoPose)
+                pilotPoses.odoPose
             }
-            val lastTravelAngle = prevInfo?.travelAngle ?: 0f
-            val distance = info.travelAngle - lastTravelAngle * wheelRadius
-            pose.arcUpdate(distance, info.steerAngle)
+            val lastTravelAngle = prevInfo?.travelAngle ?: info.travelAngle
+            prevInfo = info
+            val distance = (info.travelAngle - lastTravelAngle) * wheelRadius
+            val turn = distance * FloatMath.tan(info.steerAngle) / wheelBase
+            val moved = rotate(turn, distance, pose.heading)
             synchronized(pilotPosesLock) {
-                pilotPoses = RealPilotPoses(pose)
+                pilotPoses = RealPilotPoses(RobotPose(0, 0f, pose.x + moved.deltaX, pose.y + moved.deltaY, pose.heading + turn))
             }
         }
     }
 
     override fun execLocalPlan(plan: LocalPlan) {
-        val driveSpeed = Math.max(plan.distance * distToSpeedConv, maxSpeedRadsPerSec)
-        val driveAngle = Math.max(plan.angle, maxDriveAngle)
+        val driveSpeed = Math.min(plan.distance * distToSpeedConv, maxSpeedRadsPerSec)
+        val driveAngle = FloatMath.atan2(wheelBase * plan.angle, plan.distance).coerceIn(-maxDriveAngle, maxDriveAngle)
         robotComm.driveAtAngle(driveAngle, driveSpeed)
     }
 }
@@ -193,9 +199,14 @@ class RealSpinner(private val robotCommsManager: RobotComm) : Spinnable {
     }
 }
 
-class RealSensor(sensorCommsManager: DistSensorComm) : Kaly2Sensor {
+class RealSensor(
+    sensorCommsManager: DistSensorComm,
+    robotCommsManager: RobotComm,
+    private val getHeading: () -> Float
+) : Kaly2Sensor {
     private val distLock = Any()
     private var dist: Float = 0f
+    @Volatile private var sensorAngle = 0f
 
     init {
         sensorCommsManager.subscribeToDistSensorInfo { distIn ->
@@ -203,11 +214,13 @@ class RealSensor(sensorCommsManager: DistSensorComm) : Kaly2Sensor {
                 dist = distIn
             }
         }
+        robotCommsManager.subscribeToRobotInfo { info -> sensorAngle = info.sensorAngle }
     }
 
     override fun fetchSample(sample: FloatArray, offset: Int) {
         sample[offset] = synchronized(distLock) {
             dist
         }
+        sample[offset + 1] = getHeading() + sensorAngle
     }
 }

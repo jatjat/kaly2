@@ -8,6 +8,8 @@ object FloatMath {
 
     fun cos(value: Float): Float = StrictMath.cos(value.toDouble()).toFloat()
 
+    fun tan(value: Float): Float = StrictMath.tan(value.toDouble()).toFloat()
+
     fun atan2(y: Float, x: Float): Float = StrictMath.atan2(y.toDouble(), x.toDouble()).toFloat()
 
     fun sqrt(value: Float): Float = Math.sqrt(value.toDouble()).toFloat()
