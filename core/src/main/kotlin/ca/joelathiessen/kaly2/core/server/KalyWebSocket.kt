@@ -2,6 +2,7 @@ package ca.joelathiessen.kaly2.core.server
 
 import ca.joelathiessen.kaly2.core.server.messages.ConnectionOpenResponse
 import ca.joelathiessen.kaly2.core.server.messages.RTMsg
+import ca.joelathiessen.kaly2.core.server.messages.RTRobotMsg
 import ca.joelathiessen.kaly2.core.server.messages.PastSlamInfosRequest
 import ca.joelathiessen.kaly2.core.server.messages.RobotSessionSettingsRequest
 import ca.joelathiessen.kaly2.core.server.messages.RobotSessionSettingsResponse
@@ -35,8 +36,10 @@ class KalyWebSocket(private val robotSessionManager: RobotSessionManager) : WebS
 
     override fun onOpen(connection: WebSocket.Connection) {
         this.connection = connection
-        connection.sendMessage(gson.toJson(RTMsg(ConnectionOpenResponse())))
+        send(ConnectionOpenResponse())
     }
+
+    private fun send(message: RTRobotMsg) = connection.sendMessage(gson.toJson(RTMsg(message)))
 
     override fun onMessage(data: String) {
         println("Message received: $data")
@@ -64,15 +67,13 @@ class KalyWebSocket(private val robotSessionManager: RobotSessionManager) : WebS
                     }
                     else -> {}
                 }
-                connection.sendMessage(gson.toJson(RTMsg(RobotSessionSubscribeResponse(returnSessionID, success,
-                        alternateServerAddress))))
+                send(RobotSessionSubscribeResponse(returnSessionID, success, alternateServerAddress))
             }
             RobotSessionUnsubscribeRequest.MSG_TYPE_NAME -> {
                 val sessionRelReq = gson.fromJson<RobotSessionUnsubscribeRequest>(msg)
                 session?.unsubscribeFromRTEvents(handleRTMessageCaller)
                 session = null
-                val successMsg = RobotSessionUnsubscribeResponse(sessionRelReq.sessionID, true)
-                connection.sendMessage(gson.toJson(RTMsg(successMsg)))
+                send(RobotSessionUnsubscribeResponse(sessionRelReq.sessionID, true))
             }
             RobotSessionSettingsRequest.MSG_TYPE_NAME -> {
                 val settings = gson.fromJson<RobotSessionSettingsRequest>(msg)
@@ -82,7 +83,7 @@ class KalyWebSocket(private val robotSessionManager: RobotSessionManager) : WebS
                     subscribeToNewRobot()
                 }
                 val running = session?.applyRobotSessionSettings(settings)
-                connection.sendMessage(gson.toJson(RTMsg(RobotSessionSettingsResponse(session?.sid, running ?: false))))
+                send(RobotSessionSettingsResponse(session?.sid, running ?: false))
             }
             SlamSettingsResponse.MSG_TYPE_NAME -> {
                 val settings = gson.fromJson<SlamSettingsResponse>(msg)
@@ -90,10 +91,7 @@ class KalyWebSocket(private val robotSessionManager: RobotSessionManager) : WebS
             }
             PastSlamInfosRequest.MSG_TYPE_NAME -> {
                 val pastIterationsReq = gson.fromJson<PastSlamInfosRequest>(msg)
-                val pastIterations = session?.getPastIterations(pastIterationsReq)
-                if (pastIterations != null) {
-                    connection.sendMessage(gson.toJson(RTMsg(pastIterations)))
-                }
+                session?.getPastIterations(pastIterationsReq)?.let { send(it) }
             }
         }
     }
