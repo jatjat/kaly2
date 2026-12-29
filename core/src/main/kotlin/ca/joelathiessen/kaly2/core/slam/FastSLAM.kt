@@ -111,7 +111,7 @@ class FastSLAM(
                     //...and the distance and angle from the sensor to the feature, find the residual:
                     val residual = Matrix(arrayOf(
                         doubleArrayOf(feat.distance - particleDist.toDouble()),
-                        doubleArrayOf(feat.angle - particleAngle.toDouble()),
+                        doubleArrayOf(Math.IEEEremainder(feat.angle - particleAngle.toDouble(), 2 * Math.PI)),
                         doubleArrayOf(0.0)
                     ))
 
@@ -141,7 +141,7 @@ class FastSLAM(
                 } else {
                     //we have a new landmark!
                     val GInv = G.inverse()
-                    val variance = GInv.times(R).times(GInv.transpose())
+                    val variance = GInv.transpose().times(R).times(GInv)
                     newParticle.landmarks.markForInsertOnCopy(Landmark(particle.pose, feat, variance))
                 }
             }

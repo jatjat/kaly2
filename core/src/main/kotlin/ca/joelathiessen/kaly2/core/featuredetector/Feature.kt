@@ -22,8 +22,8 @@ open class Feature(
         val deltaX = x - sensorX
         val deltaY = y - sensorY
         return Matrix(arrayOf(
-            doubleArrayOf(-1.0 * deltaX / distanceAbs, -1.0 * deltaY / distanceAbs, 0.0),
-            doubleArrayOf((deltaY / distSq).toDouble(), -1.0 * deltaX / distSq, -1.0),
+            doubleArrayOf((deltaX / distanceAbs).toDouble(), -1.0 * deltaY / distSq, 0.0),
+            doubleArrayOf((deltaY / distanceAbs).toDouble(), (deltaX / distSq).toDouble(), 0.0),
             doubleArrayOf(0.0, 0.0, 1.0)
         ))
     }
