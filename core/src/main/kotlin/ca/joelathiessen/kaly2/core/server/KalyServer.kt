@@ -127,7 +127,7 @@ class KalyServer(
         // starts on the circle facing along it, not at the map image's red start point, so it doesn't
         // first drive out to the circle. The EV3 explores with random goals.
         val LAP_CENTER_X = 178f
-        val LAP_CENTER_Y = 188f
+        val LAP_CENTER_Y = 249f
         val LAP_RADIUS = 95f
         val LAP_START_ANGLE = Math.PI
         val LAP_POINTS = (1..16).map {
