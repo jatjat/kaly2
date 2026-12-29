@@ -85,17 +85,18 @@ class RobotSessionManager(
     }
 
     @Synchronized
+    private fun copySessions() = robotSessions.values.toList()
+
     fun unsubscribeHandlerFromAllRTEvents(handler: (sender: Any, eventArgs: RTMsg) -> Unit) {
-        robotSessions.values.forEach {
+        copySessions().forEach {
             it.unsubscribeFromRTEvents(handler)
         }
     }
 
-    @Synchronized
     private fun attemptHeartbeats() {
-        robotSessions.forEach {
-            if (it.value.attemptHeartBeat() == false) {
-                it.value.unsubscribeFromRTEvents()
+        copySessions().forEach {
+            if (it.attemptHeartBeat() == false) {
+                it.unsubscribeFromRTEvents()
             }
         }
     }
