@@ -58,6 +58,7 @@ class SimRobotSessionFactory(
     private val persistentStorage: PersistentStorage,
     private val lapPoints: List<RobotPose>,
     private val lapReachedDist: Float,
+    private val pathLookahead: Float?,
     private val startPose: RobotPose? = null
 ) : RobotSessionFactory {
     private val ROBOT_NAME = "simRobot"
@@ -112,7 +113,7 @@ class SimRobotSessionFactory(
             return RobotSessionFactoryResult.LocalRobotSession(RobotSession(robotStorage.sid,
                     sessionStoppedWithNoSubscribersHandler, start, initalGoalPose, simPilot, simSpinner,
                     simSensor, featureDetector, minSubcMeasTime, sampleWaitTime, map, robotStorage, slam, localPlanner, globalPathPlanner,
-                    LapGoals(lapPoints, lapReachedDist)))
+                    LapGoals(lapPoints, lapReachedDist), pathLookahead))
         }
     }
 

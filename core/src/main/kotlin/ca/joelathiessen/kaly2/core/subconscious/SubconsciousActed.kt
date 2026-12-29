@@ -16,13 +16,14 @@ class SubconsciousActed(
     private val spinner: Spinnable,
     private var globalManeuvers: List<RobotPose>,
     private val minMeasTime: Long,
-    private val sampleWaitTime: Long
+    private val sampleWaitTime: Long,
+    private val lookahead: Float? = null
 ) {
 
     fun iterate(newGlobalManeuvers: List<RobotPose> = globalManeuvers): SubconsciousActedResults {
         val startTime = System.currentTimeMillis()
         var nextManeuvers = newGlobalManeuvers
-        if (globalManeuvers != nextManeuvers) {
+        if (lookahead == null && globalManeuvers != nextManeuvers) {
             // TODO: make this unnecessary by improving LocalPlanner:
             if (nextManeuvers.isNotEmpty()) {
                 nextManeuvers = nextManeuvers.subList(1, nextManeuvers.size)
@@ -51,8 +52,13 @@ class SubconsciousActed(
             Thread.sleep(sampleWaitTime)
         }
 
+        val path = if (lookahead != null) {
+            listOfNotNull(pointAhead(globalManeuvers, mesPose, lookahead))
+        } else {
+            globalManeuvers
+        }
         val plan = localPlanner.makePlan(measurements, mesPose, robotPilot.maxDesiredPlanRot, robotPilot.maxDesiredPlanDist,
-            globalManeuvers)
+            path)
 
         robotPilot.execLocalPlan(plan)
 
