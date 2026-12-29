@@ -33,4 +33,18 @@ class GlobalPathPlannerTest {
         assertEquals(bestPath.last().x, end.x, 0.2f)
         assertEquals(bestPath.last().y, end.y, 0.2f)
     }
+
+    @Test
+    fun testGoesStraightWhenNothingIsInTheWay() {
+        val start = RobotPose(0, 0f, 0f, 0f, 0f)
+        val planner = GlobalPathPlanner(LinearPathSegmentRootFactory(), MapTree(), 2f, 400f, 20f, start, start)
+        planner.iterate(300)
+
+        for (i in 0 until 16) {
+            val angle = 2 * Math.PI * i / 16
+            planner.planTo(RobotPose(0, 0f, (150 * Math.cos(angle)).toFloat(), (150 * Math.sin(angle)).toFloat(), 0f))
+
+            assertEquals("Points in the path at $angle", 2, planner.getManeuvers().size)
+        }
+    }
 }

@@ -82,6 +82,7 @@ class GlobalPathPlanner(
 
                 val newNode = nearest.makeChild(xInter, yInter, obstacles, obsSize)
                 if (newNode != null) {
+                    newNode.changeParentIfCheaper(rootNode, obstacles, obsSize)
                     pathTree.add(xInter, yInter, newNode)
                     pathList.add(newNode)
                     nodeCount++
