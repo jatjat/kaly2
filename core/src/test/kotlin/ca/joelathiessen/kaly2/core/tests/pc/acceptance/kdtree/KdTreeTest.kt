@@ -59,6 +59,21 @@ class KdTreeTest {
     }
 
     @Test
+    fun testInsertCopySplitsABucketGrownByIdenticalPoints() {
+        val points = List(4) { doubleArrayOf(10.0, 10.0) } + (0 until 20).map { doubleArrayOf(it * 0.1, 0.0) }
+
+        var tree = KdTree<Int>(2, 4)
+        points.forEachIndexed { index, point -> tree = tree.addPointAsCopy(point, index) }
+
+        val it = tree.getNearestNeighborIterator(doubleArrayOf(0.0, 0.0), 100, SquareEuclideanDistanceFunction())
+        val found = ArrayList<Int>()
+        while (it.hasNext()) {
+            found.add(it.next())
+        }
+        assertEquals(points.indices.toList(), found.sorted())
+    }
+
+    @Test
     fun TesttestDeleteAllInOneBucket() {
         val obj1 = Any()
         val obj2 = Any()
