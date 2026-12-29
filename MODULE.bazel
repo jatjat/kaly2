@@ -21,7 +21,7 @@ maven.install(
         "com.h2database:h2:1.4.196",
         "gov.nist.math:jama:1.0.3",
         "mysql:mysql-connector-java:5.1.6",
-        # The Jetty 7 release core/build.gradle uses (Jetty 8+ doesn't work on Android)
+        # Jetty 8+ doesn't work on Android
         "org.eclipse.jetty:jetty-continuation:7.5.4.v20111024",
         "org.eclipse.jetty:jetty-http:7.5.4.v20111024",
         "org.eclipse.jetty:jetty-io:7.5.4.v20111024",
