@@ -267,11 +267,13 @@ jobs:
           host() { echo "https://$1---$2-$PROJECT_NUMBER.us-central1.run.app"; }
           # kaly2's simulation needs 4 CPUs to stay above 30 steps a second from a cold start,
           # and Cloud Run needs 2 GiB of memory with 4 CPUs
+          size=(--cpu 4 --memory 2Gi --execution-environment gen2
+            --add-volume name=db,type=ephemeral-disk,size=10Gi --add-volume-mount volume=db,mount-path=/root)
           # Like the test above, a same-named branch of the other repo is paired with this one
           if [ "$GITHUB_REPOSITORY" = jatjat/kaly2 ]; then
             # This kaly2 branch, with a copy of the live website (or its same-named branch)
             tag="k-$SLUG"; kind=kaly2
-            cr deploy kaly2-preview --image "$reg/kaly2:$GITHUB_SHA" --tag "$tag" --no-traffic --cpu 4 --memory 2Gi
+            cr deploy kaly2-preview --image "$reg/kaly2:$GITHUB_SHA" --tag "$tag" --no-traffic "${size[@]}"
             kaly2_url=$(host "$tag" kaly2-preview)
             website_image="$reg/website:$OTHER_TAG"
           else
@@ -280,7 +282,7 @@ jobs:
             if [ "$OTHER_TAG" = master ]; then
               kaly2_url="https://kaly2-$PROJECT_NUMBER.us-central1.run.app"
             else
-              cr deploy kaly2-preview --image "$reg/kaly2:$OTHER_TAG" --tag "$tag" --no-traffic --cpu 4 --memory 2Gi
+              cr deploy kaly2-preview --image "$reg/kaly2:$OTHER_TAG" --tag "$tag" --no-traffic "${size[@]}"
               kaly2_url=$(host "$tag" kaly2-preview)
             fi
             website_image="$reg/website:$GITHUB_SHA"
@@ -330,7 +332,12 @@ jobs:
           svc=$([ "$GITHUB_REPOSITORY" = jatjat/kaly2 ] && echo kaly2 || echo website)
           # kaly2's simulation needs 4 CPUs to stay above 30 steps a second from a cold start,
           # and Cloud Run needs 2 GiB of memory with 4 CPUs
-          if [ "$svc" = kaly2 ]; then size=(--cpu 4 --memory 2Gi); else size=(--cpu 1); fi
+          if [ "$svc" = kaly2 ]; then
+            size=(--cpu 4 --memory 2Gi --execution-environment gen2
+              --add-volume name=db,type=ephemeral-disk,size=10Gi --add-volume-mount volume=db,mount-path=/root)
+          else
+            size=(--cpu 1)
+          fi
           cr() { gcloud run "$@" --project "$PROJECT" --region us-central1 --quiet; }
           before=$(cr services describe "$svc" --format='value(status.traffic[0].revisionName)')
           cr deploy "$svc" --image "us-central1-docker.pkg.dev/$PROJECT/site/$svc:$GITHUB_SHA" "${size[@]}"
