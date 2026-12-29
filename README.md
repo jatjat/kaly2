@@ -36,6 +36,17 @@ To run as a webserver:
 bazel run //core:server
 ```
 
+Every simulated robot prints its seed when it's made. To see the same run again, start the server with that seed:
+```
+bazel run //core:server -- --jvm_flag=-Dkaly2.seed=<seed>
+```
+
+Every robot's run is saved in the database. To replay a real robot's run step for step, stop the server and use the same version of the code, with the robot's number, which is also printed when it's made:
+```
+bazel run //core:replay -- <number>
+```
+Replay it before starting the server again, because that clears the database.
+
 To run the JUnit tests:
 ```
 bazel test //...

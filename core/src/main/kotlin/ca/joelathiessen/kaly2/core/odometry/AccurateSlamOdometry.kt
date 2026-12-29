@@ -3,19 +3,16 @@ package ca.joelathiessen.kaly2.core.odometry
 import ca.joelathiessen.util.FloatMath
 import lejos.robotics.navigation.Pose
 
-class AccurateSlamOdometry(initialPose: Pose, private val getOdometry: () -> Pose) {
+class AccurateSlamOdometry(initialPose: Pose) {
     private var odoPose = initialPose
     private var slamPose = initialPose
 
-    @Synchronized
     fun setInputPoses(slamPoseInput: Pose, odometricPoseInput: Pose) {
         slamPose = slamPoseInput
         odoPose = odometricPoseInput
     }
 
-    @Synchronized
-    fun getOutputPose(): RobotPose {
-        val newOdoPose = getOdometry()
+    fun getOutputPose(newOdoPose: Pose): RobotPose {
         val deltaX = newOdoPose.x - odoPose.x
         val deltaY = newOdoPose.y - odoPose.y
         val dHeading = newOdoPose.heading - odoPose.heading

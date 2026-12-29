@@ -23,7 +23,8 @@ class GlobalPathPlanner(
     private val stepDist: Float,
     startPose: RobotPose,
     endPose: RobotPose,
-    private val defaultNumItrs: Int = 1000
+    private val defaultNumItrs: Int = 1000,
+    seed: Long = 0
 ) {
     val paths: ArrayList<PathSegmentInfo>
         get() {
@@ -31,7 +32,7 @@ class GlobalPathPlanner(
         }
 
     private val PROB_REWIRE_ROOT = 0.01
-    private val rand = Random(0)
+    private val rand = Random(seed)
     private var pathTree = GenTree<PathSegment>()
     private var pathList = ArrayList<PathSegment>()
     private var rootNode = pathFactory.makePathSegmentRoot(startPose)

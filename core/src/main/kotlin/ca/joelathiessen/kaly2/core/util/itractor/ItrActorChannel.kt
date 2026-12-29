@@ -4,7 +4,7 @@ import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.BlockingQueue
 import java.util.concurrent.LinkedBlockingQueue
 
-class ItrActorChannel(bufferSize: Int = 0) : ItrActorChannelAdder {
+open class ItrActorChannel(bufferSize: Int = 0) : ItrActorChannelAdder {
     private val mailbox: BlockingQueue<ItrActorMsg>
 
     init {
@@ -21,6 +21,17 @@ class ItrActorChannel(bufferSize: Int = 0) : ItrActorChannelAdder {
 
     fun takeMsg(): ItrActorMsg {
         return mailbox.take()
+    }
+
+    /** Takes all the messages that are there, up to a StopMsg. */
+    open fun takeMsgs(waitForOne: Boolean): List<ItrActorMsg> {
+        val msgs = ArrayList<ItrActorMsg>()
+        var msg = if (waitForOne) mailbox.take() else mailbox.poll()
+        while (msg != null) {
+            msgs.add(msg)
+            msg = if (msg is StopMsg) null else mailbox.poll()
+        }
+        return msgs
     }
 
     fun size(): Int {

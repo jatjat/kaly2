@@ -69,6 +69,12 @@ java_binary(
     runtime_deps = [":core"],
 )
 
+java_binary(
+    name = "replay",
+    main_class = "ca.joelathiessen.kaly2.core.server.Replay",
+    runtime_deps = [":core"],
+)
+
 pkg_tar(
     name = "server_layer",
     files = {":server_deploy.jar": "app/kaly2.jar"},

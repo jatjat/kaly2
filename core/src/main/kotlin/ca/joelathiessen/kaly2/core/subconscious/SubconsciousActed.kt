@@ -20,6 +20,10 @@ class SubconsciousActed(
     private val lookahead: Float? = null
 ) {
 
+    fun onSlamPose(slamPose: RobotPose, odoPose: RobotPose) {
+        accurateOdo.setInputPoses(slamPose, odoPose)
+    }
+
     fun iterate(newGlobalManeuvers: List<RobotPose> = globalManeuvers): SubconsciousActedResults {
         val startTime = System.currentTimeMillis()
         var nextManeuvers = newGlobalManeuvers
@@ -31,8 +35,6 @@ class SubconsciousActed(
         }
         globalManeuvers = nextManeuvers
 
-        val pilotPoses = robotPilot.poses
-
         val measurements = ArrayList<Measurement>()
 
         spinner.spin()
@@ -41,7 +43,8 @@ class SubconsciousActed(
             Thread.sleep(10)
         }
 
-        val mesPose = accurateOdo.getOutputPose()
+        val pilotPoses = robotPilot.poses
+        val mesPose = accurateOdo.getOutputPose(pilotPoses.odoPose)
         while (spinner.spinning) {
             val sample = FloatArray(2)
             sensor.fetchSample(sample, 0)

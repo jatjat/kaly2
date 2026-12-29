@@ -1,8 +1,26 @@
 package ca.joelathiessen.util.itractor
 
-abstract class ItrActor(val inputChannel: ItrActorChannel) {
+/**
+ * On each turn an actor handles the messages it was sent since its last one, then does its own work. An actor that
+ * waits for messages has nothing to do until it's sent one.
+ */
+abstract class ItrActor(val inputChannel: ItrActorChannel, private val waitsForMsgs: Boolean) {
 
-    // The implementing method should loop waiting for messages from the input channel until a StopMsg is received
-    // For example see @see ca.joelathiessen.kaly2.core.tests.pc.unit.util.itractor.ItrActorSampleImpl#act
-    abstract fun act()
+    protected abstract fun onMsg(msg: ItrActorMsg)
+
+    protected open fun work() {}
+
+    /** Returns false if the actor was told to stop. */
+    fun turn(): Boolean {
+        inputChannel.takeMsgs(waitsForMsgs).forEach { msg ->
+            if (msg is StopMsg) return false
+            onMsg(msg)
+        }
+        work()
+        return true
+    }
+
+    fun act() {
+        while (turn()) {}
+    }
 }

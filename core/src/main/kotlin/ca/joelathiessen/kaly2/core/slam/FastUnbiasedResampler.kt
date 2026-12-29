@@ -3,8 +3,10 @@ package ca.joelathiessen.kaly2.core.slam
 import ca.joelathiessen.util.FloatMath
 import ca.joelathiessen.util.sumByFloat
 import java.util.ArrayList
+import java.util.Random
 
-class FastUnbiasedResampler : ParticleResampler {
+class FastUnbiasedResampler(seed: Long = 0) : ParticleResampler {
+    private val random = Random(seed)
 
     override fun resample(particles: ArrayList<Particle>): ArrayList<Particle> {
         val oldParticles = particles
@@ -16,7 +18,7 @@ class FastUnbiasedResampler : ParticleResampler {
 
         var currWeight = oldParticles[0].weight
 
-        val randomNum = Math.random() / numOldParticles
+        val randomNum = random.nextDouble() / numOldParticles
         var count = 1
         for (m in 1..numOldParticles) {
             val maxWeight = randomNum + (m - 1.0f) * FloatMath.pow(1.0f * numOldParticles, -1.0f)

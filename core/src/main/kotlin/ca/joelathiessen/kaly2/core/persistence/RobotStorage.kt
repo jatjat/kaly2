@@ -4,22 +4,28 @@ import ca.joelathiessen.kaly2.core.Measurement
 import ca.joelathiessen.kaly2.core.RobotCoreActedResults
 import ca.joelathiessen.kaly2.core.featuredetector.Feature
 import ca.joelathiessen.kaly2.core.odometry.RobotPose
+import ca.joelathiessen.kaly2.core.persistence.tables.ActorTurnsTable
 import ca.joelathiessen.kaly2.core.persistence.tables.FeatureTable
 import ca.joelathiessen.kaly2.core.persistence.tables.SessionHistoryEntity
 import ca.joelathiessen.kaly2.core.persistence.tables.SessionHistoryTable
 import ca.joelathiessen.kaly2.core.persistence.tables.IterationTable
 import ca.joelathiessen.kaly2.core.persistence.tables.MeasurementTable
 import ca.joelathiessen.kaly2.core.persistence.tables.ParticleTable
+import ca.joelathiessen.kaly2.core.persistence.tables.SlamSettingsTable
+import ca.joelathiessen.kaly2.core.recording.ActorTurns
+import ca.joelathiessen.kaly2.core.server.SlamSettings
 import ca.joelathiessen.kaly2.core.slam.Particle
 import ca.joelathiessen.kaly2.core.subconscious.SimPilotPoses
 import lejos.robotics.navigation.Pose
+import org.jetbrains.exposed.dao.EntityID
 import org.jetbrains.exposed.sql.and
+import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.select
 import org.jetbrains.exposed.sql.transactions.transaction
-import java.math.BigDecimal
 import java.sql.Connection
 import java.sql.DriverManager
 import java.sql.PreparedStatement
+import java.sql.Types
 import java.util.Properties
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
@@ -56,9 +62,7 @@ class RobotStorage(
 
     open class BatchPSInsertableValue
     class LongInsertable(val value: Long) : BatchPSInsertableValue()
-    class BigDecimalInsertable(valIn: Float) : BatchPSInsertableValue() {
-        val value = BigDecimal(valIn.toDouble())
-    }
+    class FloatInsertable(val value: Float) : BatchPSInsertableValue()
 
     class BatchPreparedStatement(val size: Int, val preparedStatement: PreparedStatement, var used: Boolean = false) {
         fun addBatch(valuesToInsert: List<BatchPSInsertableValue>) {
@@ -67,8 +71,8 @@ class RobotStorage(
                     is LongInsertable -> {
                         preparedStatement.setLong(index + 1, ele.value)
                     }
-                    is BigDecimalInsertable -> {
-                        preparedStatement.setBigDecimal(index + 1, ele.value)
+                    is FloatInsertable -> {
+                        preparedStatement.setDouble(index + 1, ele.value.toDouble())
                     }
                 }
             }
@@ -107,8 +111,9 @@ class RobotStorage(
     private val itrStr = "insert into iterations(sessionHistory, itr_num, itr_time, " +
             "slam_pose_x, slam_pose_y, slam_pose_heading, " +
             "real_pose_x, real_pose_y, real_pose_heading, " +
-            "odo_pose_x, odo_pose_y, odo_pose_heading) " +
-            "values(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+            "odo_pose_x, odo_pose_y, odo_pose_heading, " +
+            "plan_angle, plan_distance) " +
+            "values(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
     private val itrStmt: PreparedStatement
 
     private val measurementStatements: List<BatchPreparedStatement>
@@ -177,19 +182,13 @@ class RobotStorage(
                 itrStmt.setLong(2, results.numItrs)
                 itrStmt.setLong(3, results.timestamp)
 
-                itrStmt.setBigDecimal(4, BigDecimal(results.slamPose.x.toString()))
-                itrStmt.setBigDecimal(5, BigDecimal(results.slamPose.y.toString()))
-                itrStmt.setBigDecimal(6, BigDecimal(results.slamPose.heading.toString()))
-
-                if (realPose != null) {
-                    itrStmt.setBigDecimal(7, BigDecimal(realPose.x.toString()))
-                    itrStmt.setBigDecimal(8, BigDecimal(realPose.y.toString()))
-                    itrStmt.setBigDecimal(9, BigDecimal(realPose.heading.toString()))
+                val plan = results.subconcResults.plan
+                listOf(results.slamPose.x, results.slamPose.y, results.slamPose.heading,
+                        realPose?.x, realPose?.y, realPose?.heading,
+                        odoPose.x, odoPose.y, odoPose.heading,
+                        plan.angle, plan.distance).forEachIndexed { index, value ->
+                    itrStmt.setObject(4 + index, value?.toDouble(), Types.DOUBLE)
                 }
-
-                itrStmt.setBigDecimal(10, BigDecimal(odoPose.x.toString()))
-                itrStmt.setBigDecimal(11, BigDecimal(odoPose.y.toString()))
-                itrStmt.setBigDecimal(12, BigDecimal(odoPose.heading.toString()))
 
                 itrStmt.executeUpdate()
                 val rs = itrStmt.generatedKeys
@@ -201,14 +200,14 @@ class RobotStorage(
                 val mesValsToInsert = measurements.flatMap { mes ->
                     val mesNum = LongInsertable(idx)
                     val mesTime = LongInsertable(mes.time)
-                    val distance = BigDecimalInsertable(mes.distance)
-                    val angle = BigDecimalInsertable(mes.probAngle)
-                    val guessedPoseX = BigDecimalInsertable(mes.probPose.x)
-                    val guessedPoseY = BigDecimalInsertable(mes.probPose.y)
-                    val guessedPoseHeading = BigDecimalInsertable(mes.probPose.heading)
-                    val odoPoseX = BigDecimalInsertable(mes.odoPose.x)
-                    val odoPoseY = BigDecimalInsertable(mes.odoPose.y)
-                    val odoPoseHeading = BigDecimalInsertable(mes.odoPose.heading)
+                    val distance = FloatInsertable(mes.distance)
+                    val angle = FloatInsertable(mes.probAngle)
+                    val guessedPoseX = FloatInsertable(mes.probPose.x)
+                    val guessedPoseY = FloatInsertable(mes.probPose.y)
+                    val guessedPoseHeading = FloatInsertable(mes.probPose.heading)
+                    val odoPoseX = FloatInsertable(mes.odoPose.x)
+                    val odoPoseY = FloatInsertable(mes.odoPose.y)
+                    val odoPoseHeading = FloatInsertable(mes.odoPose.heading)
 
                     idx++
 
@@ -218,20 +217,20 @@ class RobotStorage(
                 insertIntoTable(mesValsToInsert, measurementStatements)
 
                 val particleValsToInsert = results.particlePoses.flatMap { partPose ->
-                    val particlePoseX = BigDecimalInsertable(partPose.x)
-                    val particlePoseY = BigDecimalInsertable(partPose.y)
-                    val particlePoseHeading = BigDecimalInsertable(partPose.heading)
+                    val particlePoseX = FloatInsertable(partPose.x)
+                    val particlePoseY = FloatInsertable(partPose.y)
+                    val particlePoseHeading = FloatInsertable(partPose.heading)
 
                     arrayListOf(iteration, particlePoseX, particlePoseY, particlePoseHeading)
                 }
                 insertIntoTable(particleValsToInsert, particleStatements)
 
                 val featureValsToInsert = results.features.flatMap { feat ->
-                    val featureSensorX = BigDecimalInsertable(feat.sensorX)
-                    val featureSensorY = BigDecimalInsertable(feat.sensorY)
-                    val featureSensorDist = BigDecimalInsertable(feat.distance)
-                    val featureSensorAng = BigDecimalInsertable(feat.angle)
-                    val featureSensorStdDev = BigDecimalInsertable(feat.stdDev)
+                    val featureSensorX = FloatInsertable(feat.sensorX)
+                    val featureSensorY = FloatInsertable(feat.sensorY)
+                    val featureSensorDist = FloatInsertable(feat.distance)
+                    val featureSensorAng = FloatInsertable(feat.angle)
+                    val featureSensorStdDev = FloatInsertable(feat.stdDev)
 
                     arrayListOf(iteration, featureSensorX, featureSensorY, featureSensorDist, featureSensorAng, featureSensorStdDev)
                 }
@@ -240,6 +239,42 @@ class RobotStorage(
                 jdbcConnection.commit()
             }
         }
+    }
+
+    fun saveSettings(itrNumIn: Long, settings: SlamSettings): Future<*> = doIfNotReleased {
+        transaction {
+            SlamSettingsTable.insert {
+                it[sessionHistory] = EntityID(sid, SessionHistoryTable)
+                it[itrNum] = itrNumIn
+                it[numParticles] = settings.numParticles
+                it[sensorAngVar] = settings.sensorAngVar
+                it[sensorDistVar] = settings.sensorDistVar
+            }
+        }
+    }
+
+    fun getSettings(): List<SlamSettings> = transaction {
+        SlamSettingsTable.select { SlamSettingsTable.sessionHistory eq EntityID(sid, SessionHistoryTable) }
+            .orderBy(SlamSettingsTable.id)
+            .map { SlamSettings(it[SlamSettingsTable.numParticles], it[SlamSettingsTable.sensorAngVar], it[SlamSettingsTable.sensorDistVar]) }
+    }
+
+    fun saveTurns(actorName: String, turns: ActorTurns): Future<*> = doIfNotReleased {
+        transaction {
+            ActorTurnsTable.insert {
+                it[sessionHistory] = EntityID(sid, SessionHistoryTable)
+                it[actor] = actorName
+                it[msgs] = turns.msgs.joinToString(",")
+                it[times] = turns.times
+            }
+        }
+    }
+
+    fun getTurns(actorName: String): List<ActorTurns> = transaction {
+        ActorTurnsTable.select { ActorTurnsTable.sessionHistory eq EntityID(sid, SessionHistoryTable) }
+            .orderBy(ActorTurnsTable.id)
+            .filter { it[ActorTurnsTable.actor] == actorName }
+            .map { ActorTurns(it[ActorTurnsTable.msgs].split(",").filter { name -> name.isNotEmpty() }, it[ActorTurnsTable.times]) }
     }
 
     fun getSessionHistory(): SessionHistoryEntity {
@@ -272,17 +307,17 @@ class RobotStorage(
 
                 val measurements = foundNMeasurements.map {
                     val probPose = RobotPose(it[MeasurementTable.mesTime], 0f,
-                        it[MeasurementTable.guessedPoseX].toFloat(), it[MeasurementTable.guessedPoseY].toFloat(),
-                        it[MeasurementTable.guessedPoseHeading].toFloat())
+                        it[MeasurementTable.guessedPoseX], it[MeasurementTable.guessedPoseY],
+                        it[MeasurementTable.guessedPoseHeading])
                     val odoPose = RobotPose(it[MeasurementTable.mesTime], 0f,
-                        it[MeasurementTable.odoPoseX].toFloat(), it[MeasurementTable.odoPoseY].toFloat(),
-                        it[MeasurementTable.odoPoseHeading].toFloat())
+                        it[MeasurementTable.odoPoseX], it[MeasurementTable.odoPoseY],
+                        it[MeasurementTable.odoPoseHeading])
 
-                    Measurement(it[MeasurementTable.distance].toFloat(), it[MeasurementTable.angle].toFloat(),
+                    Measurement(it[MeasurementTable.distance], it[MeasurementTable.angle],
                         probPose, odoPose, it[MeasurementTable.mesTime])
                 }
-                val slamPose = RobotPose(it[IterationTable.itrTime], 0f, it[IterationTable.slamPoseX].toFloat(),
-                    it[IterationTable.slamPoseY].toFloat(), it[IterationTable.slamPoseHeading].toFloat())
+                val slamPose = RobotPose(it[IterationTable.itrTime], 0f, it[IterationTable.slamPoseX],
+                    it[IterationTable.slamPoseY], it[IterationTable.slamPoseHeading])
 
                 pairs.add(MesSlamPair(slamPose, measurements, it[IterationTable.itrNum]))
             }
@@ -329,7 +364,9 @@ class RobotStorage(
         val measurements: List<Measurement>,
         val features: List<Feature>,
         val realPose: RobotPose?,
-        val particles: List<Particle>
+        val particles: List<Particle>,
+        val planAngle: Float,
+        val planDistance: Float
     )
     fun getIterations(firstItr: Long?, lastItr: Long?): List<Iteration> {
         val itrs = ArrayList<Iteration>()
@@ -357,17 +394,17 @@ class RobotStorage(
 
                 val measurements = foundNMeasurements.map {
                     val probPose = RobotPose(it[MeasurementTable.mesTime], 0f,
-                            it[MeasurementTable.guessedPoseX].toFloat(), it[MeasurementTable.guessedPoseY].toFloat(),
-                            it[MeasurementTable.guessedPoseHeading].toFloat())
+                            it[MeasurementTable.guessedPoseX], it[MeasurementTable.guessedPoseY],
+                            it[MeasurementTable.guessedPoseHeading])
                     val odoPose = RobotPose(it[MeasurementTable.mesTime], 0f,
-                            it[MeasurementTable.odoPoseX].toFloat(), it[MeasurementTable.odoPoseY].toFloat(),
-                            it[MeasurementTable.odoPoseHeading].toFloat())
+                            it[MeasurementTable.odoPoseX], it[MeasurementTable.odoPoseY],
+                            it[MeasurementTable.odoPoseHeading])
 
-                    Measurement(it[MeasurementTable.distance].toFloat(), it[MeasurementTable.angle].toFloat(),
+                    Measurement(it[MeasurementTable.distance], it[MeasurementTable.angle],
                             probPose, odoPose, it[MeasurementTable.mesTime])
                 }
-                val slamPose = RobotPose(it[IterationTable.itrTime], 0f, it[IterationTable.slamPoseX].toFloat(),
-                        it[IterationTable.slamPoseY].toFloat(), it[IterationTable.slamPoseHeading].toFloat())
+                val slamPose = RobotPose(it[IterationTable.itrTime], 0f, it[IterationTable.slamPoseX],
+                        it[IterationTable.slamPoseY], it[IterationTable.slamPoseHeading])
 
                 var realPose: RobotPose? = null
                 if (robot.physical == false) {
@@ -376,13 +413,13 @@ class RobotStorage(
                     val realPoseHeading = it[IterationTable.realPoseHeading]
 
                     if (realPoseX != null && realPoseY != null && realPoseHeading != null) {
-                        realPose = RobotPose(it[IterationTable.itrTime], 0f, realPoseX.toFloat(),
-                                realPoseY.toFloat(), realPoseHeading.toFloat())
+                        realPose = RobotPose(it[IterationTable.itrTime], 0f, realPoseX,
+                                realPoseY, realPoseHeading)
                     }
                 }
 
-                val odoPose = RobotPose(it[IterationTable.itrTime], 0f, it[IterationTable.odoPoseX].toFloat(),
-                        it[IterationTable.odoPoseY].toFloat(), it[IterationTable.odoPoseHeading].toFloat())
+                val odoPose = RobotPose(it[IterationTable.itrTime], 0f, it[IterationTable.odoPoseX],
+                        it[IterationTable.odoPoseY], it[IterationTable.odoPoseHeading])
 
                 val timestamp = it[IterationTable.itrTime]
 
@@ -391,9 +428,9 @@ class RobotStorage(
                         .select { ParticleTable.iteration eq it[IterationTable.id] }
                         .toList()
                 val particles = foundParticles.map {
-                    val x = it[ParticleTable.x].toFloat()
-                    val y = it[ParticleTable.y].toFloat()
-                    val heading = it[ParticleTable.heading].toFloat()
+                    val x = it[ParticleTable.x]
+                    val y = it[ParticleTable.y]
+                    val heading = it[ParticleTable.heading]
 
                     Particle(Pose(x, y, heading))
                 }
@@ -403,16 +440,17 @@ class RobotStorage(
                         .select { FeatureTable.iteration eq it[IterationTable.id] }
                         .toList()
                 val features = foundFeatures.map {
-                    val sensorX = it[FeatureTable.sensorX].toFloat()
-                    val sensorY = it[FeatureTable.sensorY].toFloat()
-                    val distance = it[FeatureTable.distance].toFloat()
-                    val angle = it[FeatureTable.angle].toFloat()
-                    val stdDev = it[FeatureTable.stdDev].toFloat()
+                    val sensorX = it[FeatureTable.sensorX]
+                    val sensorY = it[FeatureTable.sensorY]
+                    val distance = it[FeatureTable.distance]
+                    val angle = it[FeatureTable.angle]
+                    val stdDev = it[FeatureTable.stdDev]
 
                     Feature(sensorX, sensorY, distance, angle, stdDev = stdDev)
                 }
 
-                itrs.add(Iteration(it[IterationTable.itrNum], timestamp, slamPose, odoPose, measurements, features, realPose, particles))
+                itrs.add(Iteration(it[IterationTable.itrNum], timestamp, slamPose, odoPose, measurements, features, realPose, particles,
+                        it[IterationTable.planAngle], it[IterationTable.planDistance]))
             }
         }
 

@@ -2,8 +2,7 @@ package ca.joelathiessen.kaly2.core.server
 
 import ca.joelathiessen.kaly2.core.RobotCoreActed
 import ca.joelathiessen.kaly2.core.RobotCoreActedResults
-import ca.joelathiessen.kaly2.core.RobotCoreActor
-import ca.joelathiessen.kaly2.core.RobotCoreRsltsMsg
+import ca.joelathiessen.kaly2.core.RobotRunner
 import ca.joelathiessen.kaly2.core.featuredetector.Feature
 import ca.joelathiessen.kaly2.core.featuredetector.FeatureDetector
 import ca.joelathiessen.kaly2.core.map.GlobalMap
@@ -11,7 +10,6 @@ import ca.joelathiessen.kaly2.core.odometry.AccurateSlamOdometry
 import ca.joelathiessen.kaly2.core.odometry.RobotPose
 import ca.joelathiessen.kaly2.core.persistence.RobotStorage
 import ca.joelathiessen.kaly2.core.planner.GlobalPathPlanner
-import ca.joelathiessen.kaly2.core.planner.PlannerActor
 import ca.joelathiessen.kaly2.core.server.messages.RTFeature
 import ca.joelathiessen.kaly2.core.server.messages.RTMsg
 import ca.joelathiessen.kaly2.core.server.messages.RTParticle
@@ -26,13 +24,10 @@ import ca.joelathiessen.kaly2.core.subconscious.LocalPlanner
 import ca.joelathiessen.kaly2.core.subconscious.RobotPilot
 import ca.joelathiessen.kaly2.core.subconscious.SimPilotPoses
 import ca.joelathiessen.kaly2.core.subconscious.SubconsciousActed
-import ca.joelathiessen.kaly2.core.subconscious.SubconsciousActor
 import ca.joelathiessen.kaly2.core.subconscious.sensor.Kaly2Sensor
 import ca.joelathiessen.kaly2.core.subconscious.sensor.Spinnable
 import ca.joelathiessen.util.EventContainer
-import ca.joelathiessen.util.itractor.ItrActorChannel
 import ca.joelathiessen.util.itractor.ItrActorMsg
-import ca.joelathiessen.util.itractor.ItrActorThreadedHost
 import lejos.robotics.navigation.Pose
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
@@ -59,13 +54,9 @@ class RobotSession(
     localPlanner: LocalPlanner,
     globalPathPlanner: GlobalPathPlanner,
     lapGoals: LapGoals? = null,
-    lookahead: Float? = null
+    lookahead: Float? = null,
+    makeRunner: (SubconsciousActed, RobotCoreActed, GlobalPathPlanner) -> RobotRunner
 ) {
-
-    private val SUBCONC_INPUT_SIZE = 0
-    private val PLANNER_INPUT_SIZE = 0
-    private val ROBOT_CORE_INPUT_SIZE = 0
-    private val ROBOT_CORE_OUTPUT_SIZE = 0
 
     private val rtUpdateEventCont = EventContainer<RTMsg>()
     private val rtUpdateEvent = rtUpdateEventCont.event
@@ -78,31 +69,17 @@ class RobotSession(
 
     private val rtEventSubscriptionLock = Any()
 
-    private val subconscInput = ItrActorChannel(SUBCONC_INPUT_SIZE)
-    private val globalPathPlannerInput = ItrActorChannel(PLANNER_INPUT_SIZE)
-    private val robotCoreInput = ItrActorChannel(ROBOT_CORE_INPUT_SIZE)
-    private val robotCoreOutput = ItrActorChannel(ROBOT_CORE_OUTPUT_SIZE)
-
-    private val subConscActorHost: ItrActorThreadedHost
-    private val plannerActorHost: ItrActorThreadedHost
-    private val robotCoreActorHost: ItrActorThreadedHost
+    private val runner: RobotRunner
 
     init {
         val gblManeuvers: List<RobotPose> = ArrayList()
-        val accurateOdo = AccurateSlamOdometry(robotPilot.poses.odoPose, { robotPilot.poses.odoPose })
 
-        val subConsc = SubconsciousActed(robotPilot, accurateOdo, localPlanner,
+        val subConsc = SubconsciousActed(robotPilot, AccurateSlamOdometry(startPose), localPlanner,
                 sensor, spinner, gblManeuvers, minSubcMeasTime, sampleWaitTime, lookahead)
 
-        val robotCore = RobotCoreActed(initialGoal, accurateOdo, slam, featureDetector, map, robotStorage, lapGoals)
+        val robotCore = RobotCoreActed(initialGoal, slam, featureDetector, map, robotStorage, lapGoals)
 
-        val subConscActor = SubconsciousActor(subConsc, subconscInput, robotCoreInput)
-        val plannerActor = PlannerActor(globalPathPlanner, globalPathPlannerInput, robotCoreInput)
-        val robotCoreActor = RobotCoreActor(robotCore, robotCoreInput, robotCoreOutput, globalPathPlannerInput, subconscInput)
-
-        subConscActorHost = ItrActorThreadedHost(subConscActor, "Subconscious")
-        plannerActorHost = ItrActorThreadedHost(plannerActor, "Planner")
-        robotCoreActorHost = ItrActorThreadedHost(robotCoreActor, "RobotCore")
+        runner = makeRunner(subConsc, robotCore, globalPathPlanner)
     }
 
     private lateinit var simThread: Thread
@@ -110,14 +87,12 @@ class RobotSession(
     fun makeSimThread(): Thread = thread(start = false, name = "Sim") {
 
         synchronized(robotIsRunningLock) {
-            subConscActorHost.start()
-            plannerActorHost.start()
-            robotCoreActorHost.start()
+            runner.start()
 
             println("Robot $sid started...")
 
             while (shouldRun.get()) {
-                val localResults = (robotCoreOutput.takeMsg() as RobotCoreRsltsMsg).results
+                val localResults = runner.step()
 
                 synchronized(resultsLock) {
                     results = localResults
@@ -129,9 +104,7 @@ class RobotSession(
                 sendUpdateEvent(simPilotPoses?.realPose, pilotPoses.odoPose, localResults.particlePoses,
                         localResults.features, localResults.numItrs, localResults)
             }
-            subConscActorHost.stop()
-            plannerActorHost.stop()
-            robotCoreActorHost.stop()
+            runner.stop()
             println("...Robot $sid stopped")
         }
     }
@@ -235,7 +208,7 @@ class RobotSession(
 
     @Synchronized
     fun applySlamSettings(settingsMsg: SlamSettingsResponse) {
-        robotCoreInput.addMsg(SlamSettings(settingsMsg.numParticles, settingsMsg.sensorAngVar, settingsMsg.sensorDistVar))
+        runner.applySettings(SlamSettings(settingsMsg.numParticles, settingsMsg.sensorAngVar, settingsMsg.sensorDistVar))
     }
 
     @Synchronized

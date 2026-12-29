@@ -11,9 +11,9 @@ class AccurateSlamOdometryTest {
     private fun pose(x: Float, y: Float, heading: Float) = RobotPose(0, 0f, x, y, heading)
 
     private fun output(slam: RobotPose, odoThen: RobotPose, odoNow: RobotPose): RobotPose {
-        val odometry = AccurateSlamOdometry(odoThen) { odoNow }
+        val odometry = AccurateSlamOdometry(odoThen)
         odometry.setInputPoses(slam, odoThen)
-        return odometry.getOutputPose()
+        return odometry.getOutputPose(odoNow)
     }
 
     @Test

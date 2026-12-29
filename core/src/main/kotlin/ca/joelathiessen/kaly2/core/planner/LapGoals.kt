@@ -1,6 +1,7 @@
 package ca.joelathiessen.kaly2.core.planner
 
 import ca.joelathiessen.kaly2.core.odometry.RobotPose
+import ca.joelathiessen.util.distance
 
 // Goals that take the robot around the same loop again and again, moving on to the next
 // point once the robot is within reachedDist of the current one
@@ -12,7 +13,7 @@ class LapGoals(private val points: List<RobotPose>, private val reachedDist: Flo
 
     // The next goal if the robot has reached the current one, otherwise null
     fun next(pose: RobotPose): RobotPose? {
-        if (Math.hypot((pose.x - goal.x).toDouble(), (pose.y - goal.y).toDouble()) > reachedDist) {
+        if (distance(pose.x, goal.x, pose.y, goal.y) > reachedDist) {
             return null
         }
         current = (current + 1) % points.size
