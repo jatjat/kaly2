@@ -282,10 +282,10 @@ class KdNode<T> {
             double[] oldLocation = points[i];
             Object oldData = data[i];
             if (oldLocation[splitDimension] > splitValue) {
-                right.addLeafPoint(oldLocation, (T) oldData);
+                right.addPoint(oldLocation, (T) oldData);
             }
             else {
-                left.addLeafPoint(oldLocation, (T) oldData);
+                left.addPoint(oldLocation, (T) oldData);
             }
         }
 
