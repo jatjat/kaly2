@@ -14,7 +14,12 @@ class BluetoothSerialConnectionCreator: SerialConnectionCreator {
 
         val adapter = BluetoothAdapter.getDefaultAdapter()
         if (adapter != null && adapter.isEnabled) {
-            val device = adapter.bondedDevices.find { it.name == connectionName }
+            val device = try {
+                adapter.bondedDevices.find { it.name == connectionName }
+            } catch (except: SecurityException) {
+                println("Not yet allowed to use Bluetooth")
+                null
+            }
             val sock = device?.createRfcommSocketToServiceRecord(uuid)
 
             if (sock != null) {
@@ -26,7 +31,7 @@ class BluetoothSerialConnectionCreator: SerialConnectionCreator {
                     println("Failed to connect to $connectionName")
                     sock.close()
                 }
-                }
+            }
         }
         return conn
     }

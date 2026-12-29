@@ -9,6 +9,9 @@ common --javacopt=-Xlint:-options
 
 test --test_output=errors
 
+# Download protoc, which the Android rules use, instead of spending minutes compiling it
+common --@protobuf//bazel/toolchains:prefer_prebuilt_protoc
+
 # ktlint needs Java 17 or newer, and has to run here to change the real files
 run:format --java_runtime_version=remotejdk_25
 run:format --run_in_cwd

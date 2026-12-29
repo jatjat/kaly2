@@ -48,6 +48,7 @@ kt_jvm_library(
     srcs = glob([MAIN + "**/*.kt"]),
     resource_strip_prefix = "core/src/main/resources",
     resources = glob(["src/main/resources/**"]),
+    visibility = ["//app:__pkg__"],
     runtime_deps = [
         "@maven//:com_h2database_h2",
         "@maven//:mysql_mysql_connector_java",
