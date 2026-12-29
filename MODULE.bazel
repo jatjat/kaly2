@@ -10,6 +10,7 @@ bazel_dep(name = "rules_jvm_external", version = "7.1")
 bazel_dep(name = "rules_kotlin", version = "2.4.20")
 bazel_dep(name = "rules_oci", version = "2.3.0")
 bazel_dep(name = "rules_pkg", version = "1.3.0")
+bazel_dep(name = "rules_python", version = "1.7.0")
 
 maven = use_extension("@rules_jvm_external//:extensions.bzl", "maven")
 # Named, because other modules add their own versions to the default list
@@ -77,6 +78,7 @@ maven.install(
         # Tests
         "androidx.test:core:1.7.0",
         "androidx.test:runner:1.7.0",
+        "androidx.test.uiautomator:uiautomator:2.4.1",
         "androidx.test.ext:junit:1.3.0",
         "junit:junit:4.13.2",
         "org.robolectric:robolectric:4.18.1",
@@ -98,6 +100,18 @@ maven.artifact(
     version = "1.0",
 )
 use_repo(maven, "android_maven")
+
+# For the pretend robot in the Android app's emulator test
+python = use_extension("@rules_python//python/extensions:python.bzl", "python")
+python.toolchain(python_version = "3.13")
+
+pip = use_extension("@rules_python//python/extensions:pip.bzl", "pip")
+pip.parse(
+    hub_name = "pypi",
+    python_version = "3.13",
+    requirements_lock = "//app/e2e:requirements.txt",
+)
+use_repo(pip, "pypi")
 
 # Uses the Android SDK that ANDROID_HOME points to
 android_sdk_repository_extension = use_extension("@rules_android//rules/android_sdk_repository:rule.bzl", "android_sdk_repository_extension")

@@ -1,0 +1,82 @@
+load("@rules_android//android:rules.bzl", "android_binary")
+load("@rules_kotlin//kotlin:android.bzl", "kt_android_library")
+load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_test")
+load("@rules_python//python:py_binary.bzl", "py_binary")
+
+filegroup(
+    name = "kotlin_files",
+    srcs = glob(["*.kt"]),
+    visibility = ["//checks:__pkg__"],
+)
+
+# Start an emulator with -wipe-data -packet-streamer-endpoint default, then: bazel test //app:emulator_tests
+kt_jvm_test(
+    name = "e2e",
+    size = "large",
+    srcs = ["EmulatorTest.kt"],
+    data = [
+        ":pretend_robot",
+        ":robot_app_test.apk",
+        "//app:kaly2.apk",
+        "//core:replay",
+        "@androidsdk//:adb",
+    ],
+    env_inherit = [
+        "HOME",
+        "TMPDIR",
+        "XDG_RUNTIME_DIR",
+    ],
+    jvm_flags = [
+        "-Dadb=$(rootpath @androidsdk//:adb)",
+        "-Dapp=$(rootpath //app:kaly2.apk)",
+        "-Dapp.test=$(rootpath :robot_app_test.apk)",
+        "-Dreplay=$(rootpath //core:replay)",
+        "-Drobot=$(rootpath :pretend_robot)",
+    ],
+    tags = [
+        "exclusive",
+        "manual",
+        "no-sandbox",
+    ],
+    test_class = "ca.joelathiessen.kaly2.android.e2e.EmulatorTest",
+    visibility = ["//app:__pkg__"],
+    deps = ["@maven//:junit_junit"],
+)
+
+py_binary(
+    name = "pretend_robot",
+    testonly = True,
+    srcs = ["pretend_robot.py"],
+    tags = ["manual"],
+    deps = ["@pypi//bumble"],
+)
+
+kt_android_library(
+    name = "robot_app_test_lib",
+    testonly = True,
+    srcs = ["RobotAppTest.kt"],
+    custom_package = "ca.joelathiessen.kaly2.android.e2e",
+    manifest = "AndroidManifest.xml",
+    tags = ["manual"],
+    deps = [
+        "@android_maven//:androidx_test_ext_junit",
+        "@android_maven//:androidx_test_monitor",
+        "@android_maven//:androidx_test_runner",
+        "@android_maven//:androidx_test_uiautomator_uiautomator",
+        "@android_maven//:junit_junit",
+    ],
+)
+
+# A second app that taps through the real one
+android_binary(
+    name = "robot_app_test",
+    testonly = True,
+    manifest = "AndroidManifest.xml",
+    manifest_values = {
+        "applicationId": "ca.joelathiessen.kaly2.android.e2e",
+        "minSdkVersion": "31",
+        "targetSdkVersion": "37",
+    },
+    tags = ["manual"],
+    deps = [":robot_app_test_lib"],
+)

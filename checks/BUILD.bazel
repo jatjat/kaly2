@@ -14,6 +14,7 @@ kt_jvm_test(
     srcs = ["BannedCodeTest.kt"],
     data = [
         "//app:kotlin_files",
+        "//app/e2e:kotlin_files",
         "//core:kotlin_files",
         "//desktop:kotlin_files",
         "//ev3:kotlin_files",

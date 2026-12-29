@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="ca.joelathiessen.kaly2.android.e2e">
+
+    <!-- To talk to the pretend robot -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
+    <queries>
+        <package android:name="ca.joelathiessen.kaly2.android"/>
+    </queries>
+
+    <application/>
+
+    <instrumentation
+        android:name="androidx.test.runner.AndroidJUnitRunner"
+        android:targetPackage="ca.joelathiessen.kaly2.android.e2e"/>
+
+</manifest>

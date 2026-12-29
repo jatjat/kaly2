@@ -235,6 +235,28 @@ jobs:
           docker logs website-no-kaly2 --tail=30 || true
           tail -20 "$RUNNER_TEMP/kind.log" || true
 
+      - name: Let the emulator use the machine's virtualization
+        if: steps.refs.outputs.this == 'kaly2'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # Android 17 needs newer Android tools than GitHub's machines have:
+      # https://github.com/actions/runner-images/issues/14484
+      - name: Test the Android app on an emulator
+        if: steps.refs.outputs.this == 'kaly2'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          working-directory: kaly2
+          api-level: 36
+          arch: x86_64
+          profile: pixel_7
+          cores: 4
+          ram-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -packet-streamer-endpoint default
+          script: bazel test --config=ci //app:emulator_tests
+
       - name: Push this repo's image
         env:
           IMG: ${{ steps.refs.outputs.this }}
