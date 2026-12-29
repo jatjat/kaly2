@@ -19,6 +19,7 @@ class SubconsciousActed(
     private val sampleWaitTime: Long,
     private val lookahead: Float? = null
 ) {
+    private val ASK_AGAIN_NS = 1_000_000_000L
 
     fun onSlamPose(slamPose: RobotPose, odoPose: RobotPose) {
         accurateOdo.setInputPoses(slamPose, odoPose)
@@ -38,9 +39,15 @@ class SubconsciousActed(
         val measurements = ArrayList<Measurement>()
 
         spinner.spin()
+        var asked = System.nanoTime()
         while (spinner.spinning == false) {
             // temporary sleep:
             Thread.sleep(10)
+            // Ask again, in case the EV3 wasn't connected yet
+            if (System.nanoTime() - asked > ASK_AGAIN_NS) {
+                spinner.spin()
+                asked = System.nanoTime()
+            }
         }
 
         val pilotPoses = robotPilot.poses
