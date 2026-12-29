@@ -5,7 +5,7 @@ import ca.joelathiessen.util.itractor.ItrActorChannel
 import ca.joelathiessen.util.itractor.ItrActorMsg
 
 class PlannerActor(
-    private val planner: GlobalPathPlanner,
+    private val planner: GlobalPlanner,
     inputChannel: ItrActorChannel,
     private val outputChannel: ItrActorChannel
 ) : ItrActor(inputChannel, waitsForMsgs = false) {
