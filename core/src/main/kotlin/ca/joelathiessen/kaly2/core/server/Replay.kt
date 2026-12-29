@@ -17,7 +17,10 @@ object Replay {
         val difference = replayer.firstDifference { println("step ${it.numItrs}: ${it.slamPose.x}, ${it.slamPose.y}, ${it.slamPose.heading}") }
 
         if (difference == null) {
-            println("Replayed ${replayer.stepsReplayed} steps exactly")
+            println("Replayed ${replayer.stepsReplayed} of ${replayer.stepsSaved} saved steps exactly")
+            if (replayer.stepsReplayed < replayer.stepsSaved) {
+                println("The robot stopped before what its actors did in the last steps was saved")
+            }
             exitProcess(0)
         } else {
             println("Step $difference came out differently from the saved run")

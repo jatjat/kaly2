@@ -18,6 +18,9 @@ class RecordedRobot(
     private var fetched = 0
     private var started = false
 
+    val hasNextStep: Boolean
+        get() = stepNum < steps.size
+
     private val step: RobotStorage.Iteration
         get() = steps[stepNum]
 

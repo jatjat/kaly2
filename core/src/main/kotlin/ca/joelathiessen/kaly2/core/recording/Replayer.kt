@@ -8,8 +8,10 @@ import lejos.robotics.navigation.Pose
 /** Runs a robot's actors one turn at a time, with the readings and messages they had in the saved run. */
 class Replayer(
     private val actors: RobotActors<ReplayedChannel>,
+    private val robot: RecordedRobot,
     private val steps: List<RobotStorage.Iteration>
 ) {
+    val stepsSaved = steps.size
     var stepsReplayed = 0
         private set
 
@@ -33,7 +35,7 @@ class Replayer(
             val actor = when {
                 actors.robotCoreInput.isReady() -> actors.robotCore
                 actors.plannerInput.isReady() -> actors.planner
-                actors.subconscInput.isReady() -> actors.subconscious
+                actors.subconscInput.isReady() && robot.hasNextStep -> actors.subconscious
                 else -> return null
             }
             actor.turn()

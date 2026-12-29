@@ -13,6 +13,7 @@ import ca.joelathiessen.kaly2.core.persistence.PersistentStorage
 import ca.joelathiessen.kaly2.core.persistence.RobotStorage
 import ca.joelathiessen.kaly2.core.planner.GlobalPathPlanner
 import ca.joelathiessen.kaly2.core.planner.linear.LinearPathSegmentRootFactory
+import ca.joelathiessen.kaly2.core.recording.ActorTurns
 import ca.joelathiessen.kaly2.core.recording.RecordedChannel
 import ca.joelathiessen.kaly2.core.recording.RecordedRobot
 import ca.joelathiessen.kaly2.core.recording.ReplayedChannel
@@ -37,7 +38,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Before
 import org.junit.Test
 
 class ReplayerTest {
@@ -48,7 +48,12 @@ class ReplayerTest {
     private val MAX_DIST = 20f
     private val start = RobotPose(0, 0f, ROOM / 2f, ROOM / 2f, 0f)
 
-    private lateinit var storage: RobotStorage
+    companion object {
+        private var recorded: RobotStorage? = null
+    }
+
+    private val storage: RobotStorage
+        get() = recorded ?: recordARunOnThreeThreads().also { recorded = it }
 
     private fun <Channel : ItrActorChannel> actors(
         seed: Long,
@@ -69,9 +74,8 @@ class ReplayerTest {
         )
     }
 
-    @Before
-    fun recordARunOnThreeThreads() {
-        storage = PersistentStorage("localhost", dbInit = PersistentStorage.DbInitTypes.IN_MEMORY_DB)
+    private fun recordARunOnThreeThreads(): RobotStorage {
+        val storage = PersistentStorage("localhost", dbInit = PersistentStorage.DbInitTypes.IN_MEMORY_DB)
             .makeRobotStorage("robot", true, "map", DateTime(), SEED)
         val room = Array(ROOM) { x -> Array(ROOM) { y ->
             if (x == 0 || y == 0 || x == ROOM - 1 || y == ROOM - 1) Point(x.toFloat(), y.toFloat()) else null
@@ -90,14 +94,15 @@ class ReplayerTest {
         repeat(STEPS - 120) { runner.step() }
         runner.stop()
         storage.releaseSessionHistory()
+        return storage
     }
 
-    private fun replayer(seed: Long): Replayer {
-        val steps = storage.getIterations(0, Long.MAX_VALUE).sortedBy { it.itrNum }
+    private fun replayer(seed: Long, maxSteps: Int = Int.MAX_VALUE, turns: (String) -> List<ActorTurns> = { storage.getTurns(it) }): Replayer {
+        val steps = storage.getIterations(0, Long.MAX_VALUE).sortedBy { it.itrNum }.take(maxSteps)
         val robot = RecordedRobot(steps, MAX_ROT, MAX_DIST)
-        val actors = actors(seed, robot, robot, robot, null) { ReplayedChannel(storage.getTurns(it)) }
+        val actors = actors(seed, robot, robot, robot, null) { ReplayedChannel(turns(it)) }
         storage.getSettings().forEach { actors.robotCoreInput.addMsg(it) }
-        return Replayer(actors, steps)
+        return Replayer(actors, robot, steps)
     }
 
     @Test
@@ -107,6 +112,28 @@ class ReplayerTest {
         assertNull(replayer.firstDifference())
         assertEquals("every saved step", storage.getIterations(0, Long.MAX_VALUE).size, replayer.stepsReplayed)
         assertTrue(replayer.stepsReplayed >= STEPS)
+    }
+
+    @Test
+    fun stopsAtTheEndOfARunThatWasCutOff() {
+        var stepsFinished = 0
+        val replayer = replayer(SEED, maxSteps = 30) { actor ->
+            val turns = storage.getTurns(actor).flatMap { turn -> List(turn.times) { ActorTurns(turn.msgs, 1) } }
+            when (actor) {
+                // The sensor had started step 31
+                "Subconscious" -> turns.take(30) + ActorTurns(emptyList(), 1)
+                // SLAM hadn't finished step 30
+                "RobotCore" -> turns.takeWhile { turn ->
+                    val more = turn.msgs.count { it == "SubconscRsltsMsg" }
+                    (stepsFinished + more < 30).also { if (it) stepsFinished += more }
+                }
+                else -> turns
+            }
+        }
+
+        assertNull(replayer.firstDifference())
+        assertTrue(stepsFinished > 0)
+        assertEquals(stepsFinished, replayer.stepsReplayed)
     }
 
     @Test
