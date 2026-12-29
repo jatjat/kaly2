@@ -267,7 +267,7 @@ jobs:
           host() { echo "https://$1---$2-$PROJECT_NUMBER.us-central1.run.app"; }
           # kaly2's simulation needs 4 CPUs to stay above 30 steps a second from a cold start,
           # and Cloud Run needs 2 GiB of memory with 4 CPUs
-          size=(--cpu 4 --memory 2Gi --execution-environment gen2
+          size=(--cpu 4 --memory 2Gi --max 10 --execution-environment gen2
             --add-volume name=db,type=ephemeral-disk,size=10Gi --add-volume-mount volume=db,mount-path=/root)
           # Like the test above, a same-named branch of the other repo is paired with this one
           if [ "$GITHUB_REPOSITORY" = jatjat/kaly2 ]; then
@@ -333,7 +333,7 @@ jobs:
           # kaly2's simulation needs 4 CPUs to stay above 30 steps a second from a cold start,
           # and Cloud Run needs 2 GiB of memory with 4 CPUs
           if [ "$svc" = kaly2 ]; then
-            size=(--cpu 4 --memory 2Gi --execution-environment gen2
+            size=(--cpu 4 --memory 2Gi --max 10 --execution-environment gen2
               --add-volume name=db,type=ephemeral-disk,size=10Gi --add-volume-mount volume=db,mount-path=/root)
           else
             size=(--cpu 1)
