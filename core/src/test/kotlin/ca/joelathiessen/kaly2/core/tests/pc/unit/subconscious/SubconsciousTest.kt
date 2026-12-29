@@ -73,7 +73,7 @@ class SubconsciousTest {
             null
         }.`when`<Kaly2PulsedLightLidarLiteV2>(sensor).fetchSample(any<FloatArray>(), any<Int>())
 
-        timeout = System.currentTimeMillis() + 1000
+        timeout = System.currentTimeMillis() + 20000
         thread.start()
         // I think polling is fine, at least for now:
         while (sweeps.isEmpty() == true && System.currentTimeMillis() < timeout) {

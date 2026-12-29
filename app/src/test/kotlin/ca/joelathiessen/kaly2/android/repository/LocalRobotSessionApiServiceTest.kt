@@ -1,0 +1,106 @@
+package ca.joelathiessen.kaly2.android.repository
+
+import ca.joelathiessen.kaly2.core.RobotCoreActedResults
+import ca.joelathiessen.kaly2.core.persistence.PersistentStorage
+import ca.joelathiessen.kaly2.core.server.KalyServer
+import ca.joelathiessen.kaly2.core.server.messages.RTRobotMsg
+import ca.joelathiessen.kaly2.core.server.messages.RTSlamInfoMsg
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.util.concurrent.Executor
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
+
+/** Uses a real server with a simulated robot. */
+class LocalRobotSessionApiServiceTest {
+    private val received = LinkedBlockingQueue<RTRobotMsg>()
+    private val happened = ArrayList<Any?>()
+    private val fail = { failure: ApiServiceFailure -> happened.add(failure.javaClass.simpleName); Unit }
+
+    companion object {
+        private val service = LocalRobotSessionApiService(KalyServer(dbInit = PersistentStorage.DbInitTypes.IN_MEMORY_DB), Executor { it.run() })
+    }
+
+    @After
+    fun leaveTheRobot() {
+        service.setRobotSessionSettings(false, {}, {})
+        service.unsubscribeFromRobotSession({}, {})
+    }
+
+    private fun subscribe(sid: Long? = null) =
+        service.subscribeToRobotSession(sid, false, { received.add(it) }, { happened.add(it) }, fail)
+
+    private fun nextStep(isRight: (RTSlamInfoMsg) -> Boolean = { true }): RTSlamInfoMsg {
+        val giveUp = System.nanoTime() + TimeUnit.SECONDS.toNanos(20)
+        while (true) {
+            val message = received.poll(giveUp - System.nanoTime(), TimeUnit.NANOSECONDS) ?: throw AssertionError("no step came")
+            if (message is RTSlamInfoMsg && isRight(message)) return message
+        }
+    }
+
+    @Test
+    fun runsPausesAndLeavesARobot() {
+        subscribe()
+        val sid = happened.single() as Long
+        service.setRobotSessionSettings(true, { happened.add("started") }, fail)
+        assertEquals(sid, nextStep().sessionID)
+
+        service.setSlamSettings(5, 0.01f, 0.5f, { happened.add("set") }, fail)
+        nextStep { it.particles.size == 5 && it.iteration > 3 }
+
+        service.setRobotSessionSettings(false, { happened.add("paused") }, fail)
+        var last = received.poll(2, TimeUnit.SECONDS)
+        while (last != null) last = received.poll(2, TimeUnit.SECONDS)
+
+        service.getPastIterations(1, 3, { past -> happened.add(past.slamInfos.map { it.iteration }.sorted()) }, fail)
+        service.unsubscribeFromRobotSession({ happened.add("left") }, fail)
+        assertEquals(listOf(sid, "started", "set", "paused", listOf(1L, 2L, 3L), "left"), happened)
+
+        subscribe()
+        assertTrue("a new robot", happened.last() != sid)
+    }
+
+    @Test
+    fun givesTheAppEverythingTheServerSends() {
+        subscribe()
+        service.setRobotSessionSettings(true, {}, fail)
+        nextStep()
+
+        val giveUp = System.nanoTime() + TimeUnit.SECONDS.toNanos(20)
+        while (received.poll(1, TimeUnit.SECONDS) !is RobotCoreActedResults) assertTrue(System.nanoTime() < giveUp)
+    }
+
+    @Test
+    fun saysWhenThereIsNoRobot() {
+        service.setRobotSessionSettings(true, { happened.add("started") }, fail)
+        service.setSlamSettings(5, 0.01f, 0.5f, { happened.add("set") }, fail)
+        service.getPastIterations(0, 3, { happened.add("past") }, fail)
+        subscribe(12345)
+
+        assertEquals(List(3) { "NoSessionPresentFailure" } + "NoSessionObtainedFailure", happened)
+    }
+
+    @Test
+    fun keepsItsRobotWhenAskedToSubscribeAgain() {
+        subscribe()
+        subscribe()
+        subscribe(happened[0] as Long)
+
+        assertEquals(List(2) { "SubscribedToAnotherSessionFailure" }, happened.drop(1))
+    }
+
+    @Test
+    fun leavesItsRobotToSubscribeToAnother() {
+        subscribe()
+        service.setRobotSessionSettings(true, {}, fail)
+        val first = nextStep().sessionID
+        subscribe(12345)
+        received.clear()
+
+        assertEquals("NoSessionObtainedFailure", happened.last())
+        Thread.sleep(500)
+        assertTrue("steps still come from $first", received.isEmpty())
+    }
+}

@@ -190,7 +190,7 @@ jobs:
           touch "$RUNNER_TEMP/bazel-start"
           # Its unit tests run in its own CI
           # The Android app uses the SDK that comes with GitHub's machines
-          if [ "$THIS" = kaly2 ]; then bazel test --config=ci //... //app:kaly2; fi
+          if [ "$THIS" = kaly2 ]; then bazel test --config=ci //... //app:tests //app:kaly2; fi
           bazel run --config=ci //core:image_load
           # Bazel marks the outputs it used; keep only those, so the saved cache doesn't keep growing
           find ~/.cache/bazel-outputs -type f ! -newer "$RUNNER_TEMP/bazel-start" -delete

@@ -74,6 +74,12 @@ maven.install(
         "com.google.dagger:dagger-android:2.61",
         "com.google.dagger:dagger-android-processor:2.61",
         "com.google.dagger:dagger-compiler:2.61",
+        # Tests
+        "androidx.test:core:1.7.0",
+        "androidx.test:runner:1.7.0",
+        "androidx.test.ext:junit:1.3.0",
+        "junit:junit:4.13.2",
+        "org.robolectric:robolectric:4.18.1",
     ],
     lock_file = "//:android_maven_install.json",
     repositories = [
@@ -103,6 +109,14 @@ register_toolchains(
 )
 
 http_file = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_file")
+
+# The app's unit tests run on this copy of Android 17
+http_file(
+    name = "robolectric_android_17",
+    downloaded_file_path = "android-all-instrumented-17-robolectric-16653203-i7.jar",
+    sha256 = "a0536dd688c5bd92c78f55c6f6e4e7565ada75534b196a62d9d3668485cdc4e9",
+    url = "https://repo1.maven.org/maven2/org/robolectric/android-all-instrumented/17-robolectric-16653203-i7/android-all-instrumented-17-robolectric-16653203-i7.jar",
+)
 
 http_file(
     name = "ktlint",
