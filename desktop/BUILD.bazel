@@ -4,7 +4,10 @@ load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_library", "kt_jvm_test")
 filegroup(
     name = "kotlin_files",
     srcs = glob(["src/**/*.kt"]),
-    visibility = ["//:__pkg__"],
+    visibility = [
+        "//:__pkg__",
+        "//checks:__pkg__",
+    ],
 )
 
 kt_jvm_library(

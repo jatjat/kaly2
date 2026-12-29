@@ -3,6 +3,12 @@ load("@rules_java//java:java_library.bzl", "java_library")
 load("@rules_java//java:java_plugin.bzl", "java_plugin")
 load("@rules_kotlin//kotlin:android.bzl", "kt_android_library")
 
+filegroup(
+    name = "kotlin_files",
+    srcs = glob(["src/**/*.kt"]),
+    visibility = ["//checks:__pkg__"],
+)
+
 # These need the Android SDK, so bazel test //... leaves them out
 MANUAL = ["manual"]
 

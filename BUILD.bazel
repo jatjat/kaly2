@@ -4,12 +4,21 @@ load("@rules_java//java:java_import.bzl", "java_import")
 # The server's build is in core/BUILD.bazel, and the EV3 program's in ev3/BUILD.bazel. This file
 # makes the root a package, which MODULE.bazel needs to find maven_install.json.
 
+exports_files(
+    [
+        ".github/workflows/ci.yml",
+        "k8s/kaly2.yaml",
+    ],
+    visibility = ["//checks:__pkg__"],
+)
+
 java_import(
     name = "ktlint_jar",
     jars = ["@ktlint//file"],
 )
 
 KOTLIN_FILES = [
+    "//checks:kotlin_files",
     "//core:kotlin_files",
     "//desktop:kotlin_files",
     "//ev3:kotlin_files",
