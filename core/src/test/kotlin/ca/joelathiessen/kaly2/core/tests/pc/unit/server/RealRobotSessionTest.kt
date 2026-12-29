@@ -21,10 +21,14 @@ import kotlin.concurrent.thread
 class RealRobotSessionTest {
     private val STEPS = 8L
 
-    private class FakeBluetooth(nextLine: (Int) -> String) : SerialConnectionCreator {
+    private class FakeBluetooth(
+        private val toRobot: StringWriter = StringWriter(),
+        private val connectsAfterMs: Long = 0,
+        nextLine: (Int) -> String
+    ) : SerialConnectionCreator {
+        private val firstTry by lazy { System.nanoTime() }
         private val fromRobot = PipedWriter()
         private val reader = BufferedReader(PipedReader(fromRobot))
-        val toRobot = StringWriter()
 
         init {
             thread(isDaemon = true) {
@@ -37,7 +41,7 @@ class RealRobotSessionTest {
             }
         }
 
-        override fun createConnection() = object : SerialConnection {
+        override fun createConnection() = if (firstTry + connectsAfterMs * 1_000_000 > System.nanoTime()) null else object : SerialConnection {
             override val outputWriter = BufferedWriter(toRobot)
             override val inputReader = reader
             override fun close() {}
@@ -46,8 +50,17 @@ class RealRobotSessionTest {
 
     @Test
     fun aRealRobotRunsAndItsSavedRunReplays() {
-        val robot = FakeBluetooth {
-            """{"steerAngle":0.0,"sensorAngle":0.0,"sensorSpinning":${it / 10 % 2 == 0},"travelAngle":0.01,"travelSpeed":0.0}"""
+        // The pretend EV3 turns its sensor only when told to
+        val toRobot = StringWriter()
+        var timesAsked = 0
+        var linesSpinning = 0
+        val robot = FakeBluetooth(toRobot, connectsAfterMs = 300) {
+            val asked = toRobot.toString().split("RobotSpinner").size - 1
+            if (asked > timesAsked) {
+                timesAsked = asked
+                linesSpinning = 10
+            }
+            """{"steerAngle":0.0,"sensorAngle":0.0,"sensorSpinning":${linesSpinning-- > 0},"travelAngle":0.01,"travelSpeed":0.0}"""
         }
         val sensor = FakeBluetooth { "${50 + it % 7}.0" }
         val server = KalyServer(null, robot, sensor, PersistentStorage.DbInitTypes.IN_MEMORY_DB)
@@ -60,8 +73,8 @@ class RealRobotSessionTest {
         assertTrue("the robot takes steps", steps.await(30, TimeUnit.SECONDS))
         session.unsubscribeFromRTEvents(handler)
 
-        assertTrue("the robot is told to spin its sensor", robot.toRobot.toString().contains("RobotSpinner"))
-        assertTrue("the robot is told to drive", robot.toRobot.toString().contains("RobotPilot"))
+        assertTrue("the robot is told to spin its sensor", toRobot.toString().contains("RobotSpinner"))
+        assertTrue("the robot is told to drive", toRobot.toString().contains("RobotPilot"))
 
         var replayed = 0
         val replayer = KalyServer(dbInit = PersistentStorage.DbInitTypes.IN_MEMORY_DB, dropTablesFirst = false)
