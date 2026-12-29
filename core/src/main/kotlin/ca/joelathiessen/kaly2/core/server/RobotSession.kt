@@ -188,12 +188,13 @@ class RobotSession(
     @Synchronized
     fun unsubscribeFromRTEvents(handler: ((sender: Any, eventArgs: RTMsg) -> Unit)? = null) {
         synchronized(rtEventSubscriptionLock) {
+            val hadSubscribers = rtUpdateEvent.length > 0
             if (handler != null) {
                 rtUpdateEvent -= handler
             } else {
                 rtUpdateEvent.clear()
             }
-            if (rtUpdateEvent.length == 0) {
+            if (hadSubscribers && rtUpdateEvent.length == 0) {
                 stopRobot() // just stop immediately for now...
                 sessionStoppedWithNoSubscribersHandler(sid)
             }
