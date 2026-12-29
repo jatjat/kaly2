@@ -172,6 +172,9 @@ WRONG_PACKAGE = {
     "LinearPathSegmentTest": "ca.joelathiessen.kaly2.core.tests.pc.unit.subconscious",
 }
 
+# Slow tests run each of their methods at the same time
+SHARDS = {"SimulatedRobotTest": 3}
+
 # Mockito needs Java 11 or newer
 kt_kotlinc_options(
     name = "test_options",
@@ -183,6 +186,7 @@ kt_kotlinc_options(
     name = name,
     srcs = [src],
     kotlinc_opts = ":test_options",
+    shard_count = SHARDS.get(name),
     test_class = WRONG_PACKAGE.get(name, folder.replace("/", ".")) + "." + name,
     deps = TEST_DEPS,
 ) for src in glob([TESTS + "**/*Test.kt"]) for folder, name in [(

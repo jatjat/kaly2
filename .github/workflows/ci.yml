@@ -1,6 +1,6 @@
-# Same file in jatjat/joelathiessen.ca and jatjat/kaly2. On every push: build this
-# repo's app (the other repo's comes from the registry when it's already been built),
-# run both together on a throwaway Kubernetes cluster and test the robot demo.
+# kaly2's CI, and the website's: jatjat/joelathiessen.ca has a short ci.yml that runs this file.
+# On every push: build this repo's app (the other repo's comes from the registry when it's
+# already been built), run both together on a throwaway Kubernetes cluster and test the robot demo.
 # kaly2 builds with Bazel, which also runs its unit tests.
 # Then branches get a preview, and master deploys. Deleting a branch removes its preview.
 name: CI
@@ -10,6 +10,14 @@ on:
     branches: ["**"]
   delete:
   workflow_dispatch:
+  workflow_call:
+    secrets:
+      GCP_PROJECT:
+        required: true
+      GCP_PROJECT_NUMBER:
+        required: true
+      GCP_PRIVATE_BUCKET:
+        required: true
 
 permissions:
   contents: read
@@ -35,15 +43,6 @@ jobs:
       website: ${{ steps.refs.outputs.website }}
       slug: ${{ steps.refs.outputs.slug }}
     steps:
-      # Creating the cluster takes ~40 s, so it boots while the image builds. GitHub's
-      # machines come with kind.
-      - name: Start a throwaway Kubernetes cluster in the background
-        run: |
-          setsid nohup bash -c "kind create cluster --name ci --wait 180s; echo \$? > '$RUNNER_TEMP/kind.exit'" \
-            > "$RUNNER_TEMP/kind.log" 2>&1 < /dev/null &
-          # The end-to-end test runs in this image
-          setsid nohup docker pull -q node:22.20.0-alpine > /dev/null 2>&1 < /dev/null &
-
       - name: Pick versions to test together
         id: refs
         # This commit, plus the other repo's branch of the same name if it has
@@ -77,11 +76,6 @@ jobs:
           path: kaly2
           persist-credentials: false
 
-      - name: Warn if the repos' copies of this file differ
-        run: |
-          cmp website/.github/workflows/ci.yml kaly2/.github/workflows/ci.yml ||
-            echo "::warning::ci.yml is meant to be the same in both repos, but it isn't"
-
       - id: auth
         uses: google-github-actions/auth@v3
         with:
@@ -95,8 +89,52 @@ jobs:
           username: oauth2accesstoken
           password: ${{ steps.auth.outputs.access_token }}
 
+      - name: See if master has Bazel's tools in its cache
+        id: tools
+        if: github.ref == 'refs/heads/master' && steps.refs.outputs.this == 'kaly2'
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.cache/bazelisk
+            ~/.cache/bazel-tools
+          key: bazel-tools-${{ hashFiles('kaly2/.bazelrc', 'kaly2/.bazelversion', 'kaly2/MODULE.bazel', 'kaly2/MODULE.bazel.lock', 'kaly2/*maven_install.json') }}
+          lookup-only: true
+
+      # A branch can only be merged when it's up to date, so master gets the same files that the
+      # branch's CI tested. Then their image goes live as it is, and the rest of this job is skipped
+      - name: Use the image that the branch's CI tested
+        id: tested
+        if: github.ref == 'refs/heads/master' && github.event_name == 'push'
+        env:
+          THIS: ${{ steps.refs.outputs.this }}
+          HAS_TOOLS: ${{ steps.tools.outputs.cache-hit }}
+        run: |
+          # Branches start from master's Bazel cache, so when it isn't there, build it again
+          if [ "$THIS" = kaly2 ] && [ "$HAS_TOOLS" != true ]; then exit 0; fi
+          image="us-central1-docker.pkg.dev/$PROJECT/site/$THIS"
+          tested="$image:tested-$(git -C "$THIS" rev-parse 'HEAD^{tree}')"
+          if gcloud artifacts docker tags add "$tested" "$image:$GITHUB_SHA" --quiet; then
+            gcloud artifacts docker tags add "$tested" "$image:master" --quiet
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Creating the cluster takes ~40 s, so it boots while the image builds. GitHub's
+      # machines come with kind.
+      - name: Start a throwaway Kubernetes cluster in the background
+        if: steps.tested.outputs.skip != 'true'
+        run: |
+          setsid nohup bash -c "kind create cluster --name ci --wait 180s; echo \$? > '$RUNNER_TEMP/kind.exit'" \
+            > "$RUNNER_TEMP/kind.log" 2>&1 < /dev/null &
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.tested.outputs.skip != 'true'
+        with:
+          node-version-file: website/.nvmrc
+
+      # Skipping this skips the steps below that need its outputs, too
       - name: Use the other repo's image if its CI already built it
         id: reuse
+        if: steps.tested.outputs.skip != 'true'
         env:
           THIS: ${{ steps.refs.outputs.this }}
           OTHER: ${{ steps.refs.outputs.other }}
@@ -121,6 +159,7 @@ jobs:
 
       # gcloud comes with GitHub's machines and uses the sign-in above
       - name: Fetch files kept out of git
+        if: steps.tested.outputs.skip != 'true'
         env:
           BUILD_WEBSITE: ${{ steps.reuse.outputs.build_website }}
           BUILD_KALY2: ${{ steps.reuse.outputs.build_kaly2 }}
@@ -151,15 +190,10 @@ jobs:
           cache-from: type=gha,scope=website
           cache-to: ${{ steps.refs.outputs.this == 'website' && 'type=gha,mode=max,scope=website' || '' }}
 
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: steps.refs.outputs.this == 'website'
-        with:
-          node-version-file: website/.nvmrc
-
       # The website's own CI also checks that the Cloudflare Worker lets all its files through, and
       # that it keeps running when kaly2 can't be reached
       - name: Test the website by itself
-        if: steps.refs.outputs.this == 'website'
+        if: steps.refs.outputs.this == 'website' && steps.tested.outputs.skip != 'true'
         working-directory: website
         run: |
           docker run -d --name website-no-kaly2 --network host -e PORT=3102 \
@@ -167,7 +201,7 @@ jobs:
           npm ci --ignore-scripts
           npm run install:site
           npm test
-          BUILT_FILES="$(docker exec website-no-kaly2 ls dist)" npm run test:built
+          BUILT_FILES="$(docker exec -w /app/server/dist website-no-kaly2 sh -c 'find * -type f')" npm run test:built
 
       # Saved again only when kaly2's dependencies or Bazel settings change
       - name: Restore Bazel's tools
@@ -203,12 +237,14 @@ jobs:
           find ~/.cache/bazel-outputs -type f ! -newer "$RUNNER_TEMP/bazel-start" -delete
 
       - name: Wait for the cluster
+        if: steps.tested.outputs.skip != 'true'
         run: |
           for i in $(seq 1 240); do [ -f "$RUNNER_TEMP/kind.exit" ] && break; sleep 1; done
           cat "$RUNNER_TEMP/kind.log"
           [ "$(cat "$RUNNER_TEMP/kind.exit" 2>/dev/null)" = 0 ]
 
       - name: Run both on Kubernetes
+        if: steps.tested.outputs.skip != 'true'
         env:
           THIS: ${{ steps.refs.outputs.this }}
           OTHER: ${{ steps.refs.outputs.other }}
@@ -226,21 +262,20 @@ jobs:
           kubectl rollout status deploy/website --timeout=180s
 
       - name: Test the robot demo end to end
+        if: steps.tested.outputs.skip != 'true'
         run: |
           kubectl port-forward svc/website 3000:3000 &
           sleep 3
           curl -fsS -o /dev/null http://localhost:3000/
           curl -fsS -o /dev/null http://localhost:3000/public/res.pdf
-          docker run --rm --network host -v "$PWD/website/ci:/ci:ro" node:22.20.0-alpine \
-            node /ci/robot-demo-test.mjs ws://localhost:3000
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: website/e2e/.nvmrc
+          node website/ci/robot-demo-test.mjs ws://localhost:3000
 
       # Uses the Chrome that comes with GitHub's machines, and the port forwarded above
       - name: Use the website in a browser
+        if: steps.tested.outputs.skip != 'true'
         working-directory: website/e2e
+        env:
+          SITE_URL: http://localhost:3000/
         run: |
           npm ci --ignore-scripts
           npm test
@@ -253,8 +288,23 @@ jobs:
           docker logs website-no-kaly2 --tail=30 || true
           tail -20 "$RUNNER_TEMP/kind.log" || true
 
+      # It takes over 3 minutes, so skip it if this branch only changes files the app doesn't use
+      - name: See if the Android app could have changed
+        id: app
+        if: steps.refs.outputs.this == 'kaly2' && steps.tested.outputs.skip != 'true'
+        working-directory: kaly2
+        run: |
+          git fetch --quiet --depth 1 origin master
+          if [ "$GITHUB_REF" != refs/heads/master ] &&
+            git diff --quiet FETCH_HEAD HEAD -- app core '*.bazel' '*.json' .bazelrc .bazelversion MODULE.bazel.lock ':!*/src/test' &&
+            git diff --quiet -G 'emulator|Android' FETCH_HEAD HEAD -- .github; then
+            echo "It's the same as master's"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Let the emulator use the machine's virtualization
-        if: steps.refs.outputs.this == 'kaly2'
+        if: steps.app.outputs.changed == 'true'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
@@ -263,7 +313,7 @@ jobs:
       # Android 17 needs newer Android tools than GitHub's machines have:
       # https://github.com/actions/runner-images/issues/14484
       - name: Test the Android app on an emulator
-        if: steps.refs.outputs.this == 'kaly2'
+        if: steps.app.outputs.changed == 'true'
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           working-directory: kaly2
@@ -276,6 +326,7 @@ jobs:
           script: bazel test --config=ci //app:emulator_tests
 
       - name: Push this repo's image
+        if: steps.tested.outputs.skip != 'true'
         env:
           IMG: ${{ steps.refs.outputs.this }}
           SLUG: ${{ steps.refs.outputs.slug }}
@@ -324,11 +375,15 @@ jobs:
           # and Cloud Run needs 2 GiB of memory with 4 CPUs
           size=(--cpu 4 --memory 2Gi --max 10 --execution-environment gen2
             --add-volume name=db,type=ephemeral-disk,size=10Gi --add-volume-mount volume=db,mount-path=/root)
+          # Every preview of kaly2 gets the same robot, like in k8s/kaly2.yaml. The live kaly2 gives
+          # each visitor another one, and about 1 in 10 is slow, so there it can take a few tries
+          robot=(--update-env-vars JAVA_TOOL_OPTIONS=-Dkaly2.seed=1)
+          tries=1
           # Like the test above, a same-named branch of the other repo is paired with this one
           if [ "$GITHUB_REPOSITORY" = jatjat/kaly2 ]; then
             # This kaly2 branch, with a copy of the live website (or its same-named branch)
             tag="k-$SLUG"; kind=kaly2
-            cr deploy kaly2-preview --image "$reg/kaly2:$GITHUB_SHA" --tag "$tag" --no-traffic "${size[@]}"
+            cr deploy kaly2-preview --image "$reg/kaly2:$GITHUB_SHA" --tag "$tag" --no-traffic "${size[@]}" "${robot[@]}"
             kaly2_url=$(host "$tag" kaly2-preview)
             website_image="$reg/website:$OTHER_TAG"
           else
@@ -336,8 +391,9 @@ jobs:
             tag="w-$SLUG"; kind=website
             if [ "$OTHER_TAG" = master ]; then
               kaly2_url="https://kaly2-$PROJECT_NUMBER.us-central1.run.app"
+              tries=3
             else
-              cr deploy kaly2-preview --image "$reg/kaly2:$OTHER_TAG" --tag "$tag" --no-traffic "${size[@]}"
+              cr deploy kaly2-preview --image "$reg/kaly2:$OTHER_TAG" --tag "$tag" --no-traffic "${size[@]}" "${robot[@]}"
               kaly2_url=$(host "$tag" kaly2-preview)
             fi
             website_image="$reg/website:$GITHUB_SHA"
@@ -346,9 +402,20 @@ jobs:
             --update-env-vars "WS_ADDR=${kaly2_url/https/wss}/api/ws/robot"
           url=$(host "$tag" website-preview)
           curl -fsS -o /dev/null -H "x-site-key: $SITE_KEY" "$url/"
-          docker run --rm -e SITE_KEY -v "$PWD/website/ci:/ci:ro" node:22.20.0-alpine \
-            node /ci/robot-demo-test.mjs "${url/https/wss}"
+          until node website/ci/robot-demo-test.mjs "${url/https/wss}"; do
+            tries=$((tries - 1))
+            if [ "$tries" = 0 ]; then exit 1; fi
+          done
           echo "Preview: https://joelathiessen.ca/share/$kind/$SLUG/" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Not if it was tested with the other repo's branch, which master doesn't have yet
+      - name: Remember that these files passed
+        if: github.ref != 'refs/heads/master' && github.event_name == 'push' && steps.refs.outputs.other_tag == 'master'
+        env:
+          THIS: ${{ steps.refs.outputs.this }}
+        run: |
+          image="us-central1-docker.pkg.dev/$PROJECT/site/$THIS"
+          gcloud artifacts docker tags add "$image:$GITHUB_SHA" "$image:tested-$(git -C "$THIS" rev-parse 'HEAD^{tree}')" --quiet
 
   deploy:
     name: Deploy to Cloud Run
@@ -368,6 +435,10 @@ jobs:
           ref: master
           path: website
           persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: website/.nvmrc
 
       - uses: google-github-actions/auth@v3
         with:
@@ -397,9 +468,12 @@ jobs:
           before=$(cr services describe "$svc" --format='value(status.traffic[0].revisionName)')
           cr deploy "$svc" --image "us-central1-docker.pkg.dev/$PROJECT/site/$svc:$GITHUB_SHA" "${size[@]}"
           cr services update-traffic "$svc" --to-latest
-          if curl -fsS -o /dev/null -H "x-site-key: $SITE_KEY" "$SITE_URL/" && \
-             docker run --rm -e SITE_KEY -v "$PWD/website/ci:/ci:ro" node:22.20.0-alpine \
-               node /ci/robot-demo-test.mjs "${SITE_URL/https/wss}"; then
+          # Each try gets another robot, and about 1 in 10 is slow
+          works() {
+            curl -fsS -o /dev/null -H "x-site-key: $SITE_KEY" "$SITE_URL/" &&
+              node website/ci/robot-demo-test.mjs "${SITE_URL/https/wss}"
+          }
+          if works || works || works; then
             echo "The live site works with the new $svc"
           else
             echo "The live site test failed, so $svc goes back to $before"
