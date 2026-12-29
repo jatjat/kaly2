@@ -4,7 +4,6 @@ import ca.joelathiessen.kaly2.core.featuredetector.Feature
 import ca.joelathiessen.kaly2.core.featuredetector.FeatureDetector
 import ca.joelathiessen.kaly2.core.map.GlobalMap
 import ca.joelathiessen.kaly2.core.map.MapTree
-import ca.joelathiessen.kaly2.core.odometry.AccurateSlamOdometry
 import ca.joelathiessen.kaly2.core.odometry.RobotPose
 import ca.joelathiessen.kaly2.core.persistence.RobotStorage
 import ca.joelathiessen.kaly2.core.planner.PathSegmentInfo
@@ -35,11 +34,10 @@ data class RobotCoreActedResults(
 
 class RobotCoreActed(
     private val initialGoal: RobotPose,
-    private val accurateOdo: AccurateSlamOdometry,
     private val slam: Slam,
     private val featureDetector: FeatureDetector,
     private val map: GlobalMap,
-    private val robotStorage: RobotStorage,
+    private val robotStorage: RobotStorage?,
     private val lapGoals: LapGoals? = null
 ) {
 
@@ -68,12 +66,12 @@ class RobotCoreActed(
 
     var reqPlannerManeuvers: () -> Unit = {}
     var sendPlannerManeuversToLocalPlanner: (List<RobotPose>) -> Unit = {}
+    var sendSlamPose: (slamPose: RobotPose, odoPose: RobotPose) -> Unit = { _, _ -> }
     var planFrom = { _: RobotPose, _: MapTree -> Unit }
     var planTo: (RobotPose) -> Unit = {}
 
     init {
-        val measurements = robotStorage.getMeasurements()
-        measurements.forEach {
+        robotStorage?.getMeasurements()?.forEach {
             map.incorporateMeasurements(it.measurements, it.slamPose)
             numItrs++
         }
@@ -94,6 +92,7 @@ class RobotCoreActed(
             slam.changeDistanceVariance(newSettings.sensorDistVar)
             slam.changeNumParticles(newSettings.numParticles)
         }
+        robotStorage?.saveSettings(numItrs, newSettings)
     }
 
     fun iterate(curResults: SubconsciousActedResults): RobotCoreActedResults {
@@ -107,7 +106,7 @@ class RobotCoreActed(
 
         map.incorporateMeasurements(measurements, avgPoseAfter)
 
-        accurateOdo.setInputPoses(avgPoseAfter, odoPose)
+        sendSlamPose(avgPoseAfter, odoPose)
 
         features = detectedFeatures
         subconcResults = curResults
@@ -141,7 +140,7 @@ class RobotCoreActed(
         numItrs++
 
         println("finished iteration $numItrs")
-        robotStorage.saveTimeStep(results)
+        robotStorage?.saveTimeStep(results)
         return results
     }
 }

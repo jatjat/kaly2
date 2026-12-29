@@ -13,10 +13,11 @@ class SimSensor(
     private val sensorDistStdev: Float = 0.0f,
     private val sensorAngStdev: Float = 0.0f,
     private val spinner: SimSpinner,
-    private val simPilot: SimulatedPilot
+    private val simPilot: SimulatedPilot,
+    seed: Long = 0
 ) : Kaly2Sensor {
     val DIST_INCR = 0.5f
-    private val random = FloatRandom(0)
+    private val random = FloatRandom(seed)
 
     override fun fetchSample(sample: FloatArray, offset: Int) {
         var cont = true

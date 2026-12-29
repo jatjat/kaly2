@@ -4,10 +4,10 @@ import ca.joelathiessen.util.FloatMath
 import ca.joelathiessen.util.FloatRandom
 import lejos.robotics.navigation.Pose
 
-class CarModel : MotionModel {
+class CarModel(seed: Long = 0) : MotionModel {
     private val ANGLE_ERROR = 0.01f
     private val DIST_ERROR = 0.5f
-    private val random = FloatRandom(0)
+    private val random = FloatRandom(seed)
 
     override fun moveRandom(inputPose: Pose, startReadPose: RobotPose, endReadPose: RobotPose): Pose {
 

@@ -13,6 +13,7 @@ object SessionHistoryTable : LongIdTable("session_histories") {
     val owned = bool("owned")
     val ownerServer = text("owner_server")
     val lastHeartbeat = long("last_heartbeat")
+    val seed = long("seed")
 }
 
 class SessionHistoryEntity(id: EntityID<Long>) : LongEntity(id) {
@@ -25,4 +26,5 @@ class SessionHistoryEntity(id: EntityID<Long>) : LongEntity(id) {
     var owned by SessionHistoryTable.owned
     var ownerServer by SessionHistoryTable.ownerServer
     var lastHeartbeat by SessionHistoryTable.lastHeartbeat
+    var seed by SessionHistoryTable.seed
 }

@@ -10,10 +10,11 @@ class SimulatedPilot(
     private val stepDist: Float,
     startPose: RobotPose,
     override val maxDesiredPlanRot: Float,
-    override val maxDesiredPlanDist: Float
+    override val maxDesiredPlanDist: Float,
+    seed: Long = 1
 ) : RobotPilot {
 
-    private val random = FloatRandom(1)
+    private val random = FloatRandom(seed)
 
     override var poses: SimPilotPoses = SimPilotPoses(startPose, startPose)
         private set

@@ -1,5 +1,6 @@
 package ca.joelathiessen.kaly2.core.persistence
 
+import ca.joelathiessen.kaly2.core.persistence.tables.ActorTurnsTable
 import ca.joelathiessen.kaly2.core.persistence.tables.FeatureTable
 import ca.joelathiessen.kaly2.core.persistence.tables.SessionHistoryEntity
 import ca.joelathiessen.kaly2.core.persistence.tables.SessionHistoryTable
@@ -11,6 +12,7 @@ import ca.joelathiessen.kaly2.core.persistence.tables.ParticleTable
 import ca.joelathiessen.kaly2.core.persistence.tables.ObstacleTable
 import ca.joelathiessen.kaly2.core.persistence.tables.RobotEntity
 import ca.joelathiessen.kaly2.core.persistence.tables.RobotTable
+import ca.joelathiessen.kaly2.core.persistence.tables.SlamSettingsTable
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.SchemaUtils.create
 import org.jetbrains.exposed.sql.SchemaUtils.drop
@@ -38,9 +40,11 @@ class PersistentStorage(
 
         transaction {
             if (dropTablesFirst) {
-                drop(MapTable, RobotTable, ParticleTable, SessionHistoryTable, ObstacleTable, IterationTable, MeasurementTable, FeatureTable)
+                drop(MapTable, RobotTable, ParticleTable, SessionHistoryTable, ObstacleTable, IterationTable, MeasurementTable, FeatureTable,
+                        SlamSettingsTable, ActorTurnsTable)
             }
-            create(MapTable, RobotTable, ParticleTable, SessionHistoryTable, ObstacleTable, IterationTable, MeasurementTable, FeatureTable)
+            create(MapTable, RobotTable, ParticleTable, SessionHistoryTable, ObstacleTable, IterationTable, MeasurementTable, FeatureTable,
+                    SlamSettingsTable, ActorTurnsTable)
         }
     }
 
@@ -58,20 +62,27 @@ class PersistentStorage(
         robotName: String,
         isReal: Boolean,
         mapName: String,
-        sessionHistoryStartDate: DateTime
+        sessionHistoryStartDate: DateTime,
+        seed: Long
     ): RobotStorage? {
         var storage: RobotStorage? = null
         transaction {
             if (sid != null) {
                 storage = getRobotStorage(sid)
             } else {
-                storage = makeRobotStorage(robotName, isReal, mapName, sessionHistoryStartDate)
+                storage = makeRobotStorage(robotName, isReal, mapName, sessionHistoryStartDate, seed)
             }
         }
         return storage
     }
 
-    fun makeRobotStorage(robotName: String, isReal: Boolean, mapName: String, sessionHistoryStartDate: DateTime): RobotStorage {
+    fun makeRobotStorage(
+        robotName: String,
+        isReal: Boolean,
+        mapName: String,
+        sessionHistoryStartDate: DateTime,
+        robotSeed: Long = 0
+    ): RobotStorage {
         var sid = 0L
         transaction {
             val newRobot = RobotEntity.new {
@@ -90,6 +101,7 @@ class PersistentStorage(
                 owned = true
                 lastHeartbeat = sessionHistoryStartDate.millis
                 ownerServer = serverName
+                seed = robotSeed
             }
 
             sid = sessionHistory.id.value

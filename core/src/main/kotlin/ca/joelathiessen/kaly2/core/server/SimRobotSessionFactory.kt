@@ -1,5 +1,7 @@
 package ca.joelathiessen.kaly2.core.server
 
+import ca.joelathiessen.kaly2.core.RobotActors
+import ca.joelathiessen.kaly2.core.TurnsRunner
 import ca.joelathiessen.kaly2.core.featuredetector.SplitAndMerge
 import ca.joelathiessen.kaly2.core.map.GlobalMap
 import ca.joelathiessen.kaly2.core.map.MapTree
@@ -18,9 +20,11 @@ import ca.joelathiessen.kaly2.core.subconscious.sensor.SimSpinner
 import ca.joelathiessen.util.array2d
 import ca.joelathiessen.util.image.AndroidJVMImage
 import ca.joelathiessen.util.image.Color
+import ca.joelathiessen.util.itractor.ItrActorChannel
 import lejos.robotics.geometry.Point
 import org.joda.time.DateTime
 import java.util.Collections
+import java.util.Random
 import ca.joelathiessen.kaly2.core.planner.LapGoals
 
 class SimRobotSessionFactory(
@@ -59,15 +63,17 @@ class SimRobotSessionFactory(
     private val lapPoints: List<RobotPose>,
     private val lapReachedDist: Float,
     private val pathLookahead: Float?,
-    private val startPose: RobotPose? = null
+    private val startPose: RobotPose? = null,
+    private val seed: Long? = null
 ) : RobotSessionFactory {
     private val ROBOT_NAME = "simRobot"
     private val MAP_NAME = "defaultMap"
 
     override fun makeRobotSession(sid: Long?, sessionStoppedWithNoSubscribersHandler: (stopSid: Long) -> Unit): RobotSessionFactoryResult {
         val currentDate = DateTime()
+        val sessionSeed = seed ?: Random().nextLong()
 
-        val robotStorage = persistentStorage.getOrMakeRobotStorage(sid, ROBOT_NAME, false, MAP_NAME, currentDate)
+        val robotStorage = persistentStorage.getOrMakeRobotStorage(sid, ROBOT_NAME, false, MAP_NAME, currentDate, sessionSeed)
 
         if (robotStorage == null) {
             if (sid != null) {
@@ -80,6 +86,9 @@ class SimRobotSessionFactory(
         } else {
             val initalGoalPose = RobotPose(0L, 0f, 0f, 0f, 0f)
 
+            println("Robot ${robotStorage.sid} has seed $sessionSeed")
+            val seeds = Random(sessionSeed)
+
             val mapData = extractDataFromMapImage(mapImage)
             // The start can be set instead of coming from the map image's red pixel
             val start = startPose ?: mapData.startPose
@@ -87,16 +96,16 @@ class SimRobotSessionFactory(
             val obstacles = MapTree()
             mapData.obstaclePoints.forEach { obstacles.add(it) }
 
-            val simPilot = SimulatedPilot(odoAngStdDev, odoDistStdDev, stepDist, start, maxRot, maxSpeed)
+            val simPilot = SimulatedPilot(odoAngStdDev, odoDistStdDev, stepDist, start, maxRot, maxSpeed, seeds.nextLong())
             val simSpinner = SimSpinner(sensorStartAng, sensorEndAng, sensorAngIncr)
             val simSensor = SimSensor(mapData.obstacleGrid, mapImage.width, mapImage.height,
-                    maxSensorRange, sensorDistStdDev, sensorAngStdDev, simSpinner, simPilot)
+                    maxSensorRange, sensorDistStdDev, sensorAngStdDev, simSpinner, simPilot, seeds.nextLong())
 
             val featureDetector = SplitAndMerge(lineThreshold, checkWithinAngle, maxRatio)
 
-            val motionModel = CarModel()
+            val motionModel = CarModel(seeds.nextLong())
             val dataAssoc = NNDataAssociator(nnAsocThreshold)
-            val partResamp = FastUnbiasedResampler()
+            val partResamp = FastUnbiasedResampler(seeds.nextLong())
 
             val slam = FastSLAM(start, motionModel, dataAssoc, partResamp, defaultNumParticles,
                     defaultDistVariance, defaultAngVariance, defaultIdentiryVariance)
@@ -106,14 +115,15 @@ class SimRobotSessionFactory(
 
             val factory = LinearPathSegmentRootFactory()
             val globalPathPlanner = GlobalPathPlanner(factory, obstacles, obstacleSize, globalPlannerSearchDist, globalPlannerStepDist,
-                    start, initalGoalPose, globalPlannerItrs)
+                    start, initalGoalPose, globalPlannerItrs, seeds.nextLong())
 
             val map = GlobalMap(obstacleSize, obstacleSize, mapRemoveInvalidObsInterval)
 
             return RobotSessionFactoryResult.LocalRobotSession(RobotSession(robotStorage.sid,
                     sessionStoppedWithNoSubscribersHandler, start, initalGoalPose, simPilot, simSpinner,
-                    simSensor, featureDetector, minSubcMeasTime, sampleWaitTime, map, robotStorage, slam, localPlanner, globalPathPlanner,
-                    LapGoals(lapPoints, lapReachedDist), pathLookahead))
+                    simSensor, featureDetector, 0, sampleWaitTime, map, robotStorage, slam, localPlanner, globalPathPlanner,
+                    LapGoals(lapPoints, lapReachedDist), pathLookahead,
+                    { subConsc, robotCore, planner -> TurnsRunner(RobotActors(subConsc, robotCore, planner) { ItrActorChannel() }, minSubcMeasTime) }))
         }
     }
 
@@ -148,7 +158,7 @@ class SimRobotSessionFactory(
         val startPose = RobotPose(0, 0f, x, y, 0f)
         val goalPose = RobotPose(0, 0f, xEnd, yEnd, 0f)
 
-        Collections.shuffle(points)
+        Collections.shuffle(points, Random(0))
 
         return MapImageData(startPose, goalPose, points, obsGrid)
     }

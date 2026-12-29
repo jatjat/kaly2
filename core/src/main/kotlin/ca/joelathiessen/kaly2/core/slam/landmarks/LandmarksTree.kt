@@ -3,7 +3,7 @@ package ca.joelathiessen.kaly2.core.slam.landmarks
 import ags.utils.dataStructures.trees.thirdGenKD.KdTree
 import ags.utils.dataStructures.trees.thirdGenKD.SquareEuclideanDistanceFunction
 import lejos.robotics.geometry.Point
-import java.util.HashSet
+import java.util.LinkedHashSet
 
 class LandmarksTree() : AssociatableLandmarks {
     private val DIMENSIONS = 2
@@ -13,8 +13,8 @@ class LandmarksTree() : AssociatableLandmarks {
     private var kdTree = KdTree<Landmark>(DIMENSIONS, BUCKET_CAPACITY)
     private var list = ArrayList<Landmark>(BUCKET_CAPACITY)
 
-    private val landmarksForInsert = HashSet<Landmark>()
-    private val landmarksForDelete = HashSet<Landmark>()
+    private val landmarksForInsert = LinkedHashSet<Landmark>()
+    private val landmarksForDelete = LinkedHashSet<Landmark>()
     private var kdTreeCopy: KdTree<Landmark>? = null
 
     constructor(landmarksTree: KdTree<Landmark>) : this() {

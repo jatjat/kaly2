@@ -1,7 +1,5 @@
 package ca.joelathiessen.kaly2.core.persistence.tables
 
-import ca.joelathiessen.util.DEC_FOR_FLT_PREC
-import ca.joelathiessen.util.DEC_FOR_FLT_SCALE
 import org.jetbrains.exposed.dao.EntityID
 import org.jetbrains.exposed.dao.LongEntity
 import org.jetbrains.exposed.dao.LongEntityClass
@@ -12,16 +10,16 @@ object MeasurementTable : LongIdTable("measurements") {
 
     val mesNum = long("mes_num")
     val mesTime = long("mes_time")
-    val distance = decimal("distance", DEC_FOR_FLT_PREC, DEC_FOR_FLT_SCALE)
-    val angle = decimal("angle", DEC_FOR_FLT_PREC, DEC_FOR_FLT_SCALE)
+    val distance = float("distance")
+    val angle = float("angle")
 
     // to allow using a single measurements insert per iteration, don't store robot poses in a separate table:
-    val guessedPoseX = decimal("guessed_pose_x", DEC_FOR_FLT_PREC, DEC_FOR_FLT_SCALE)
-    val guessedPoseY = decimal("guessed_pose_y", DEC_FOR_FLT_PREC, DEC_FOR_FLT_SCALE)
-    val guessedPoseHeading = decimal("guessed_pose_heading", DEC_FOR_FLT_PREC, DEC_FOR_FLT_SCALE)
-    val odoPoseX = decimal("odo_pose_x", DEC_FOR_FLT_PREC, DEC_FOR_FLT_SCALE)
-    val odoPoseY = decimal("odo_pose_y", DEC_FOR_FLT_PREC, DEC_FOR_FLT_SCALE)
-    val odoPoseHeading = decimal("odo_pose_heading", DEC_FOR_FLT_PREC, DEC_FOR_FLT_SCALE)
+    val guessedPoseX = float("guessed_pose_x")
+    val guessedPoseY = float("guessed_pose_y")
+    val guessedPoseHeading = float("guessed_pose_heading")
+    val odoPoseX = float("odo_pose_x")
+    val odoPoseY = float("odo_pose_y")
+    val odoPoseHeading = float("odo_pose_heading")
 }
 
 class MeasurementEntity(id: EntityID<Long>) : LongEntity(id) {

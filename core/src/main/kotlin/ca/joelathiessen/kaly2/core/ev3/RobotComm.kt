@@ -8,6 +8,9 @@ class RobotComm(private val messenger: TextMessenger) {
     private val subscribers = HashSet<(info: RobotInfo) -> Unit>()
 
     fun subscribeToRobotInfo(onRobotInfo: (info: RobotInfo) -> Unit) {
+        synchronized(subscribers) {
+            subscribers.add(onRobotInfo)
+        }
         messenger.setTextSubscriber { text ->
             val info = gson.fromJson<RobotInfo>(text)
             synchronized(subscribers) {
