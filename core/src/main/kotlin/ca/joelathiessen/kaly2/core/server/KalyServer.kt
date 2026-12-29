@@ -135,7 +135,9 @@ class KalyServer(
             RobotPose(0, 0f, LAP_CENTER_X + LAP_RADIUS * Math.cos(angle).toFloat(),
                     LAP_CENTER_Y + LAP_RADIUS * Math.sin(angle).toFloat(), 0f)
         }
-        val LAP_REACHED_DIST = 15f
+        val AIM_AHEAD = false
+        val PATH_LOOKAHEAD = if (AIM_AHEAD) 20f else null
+        val LAP_REACHED_DIST = if (AIM_AHEAD) 30f else 15f
         // val START_POSE: RobotPose? = null
         val START_POSE = RobotPose(0, 0f, LAP_CENTER_X + LAP_RADIUS * Math.cos(LAP_START_ANGLE).toFloat(),
                 LAP_CENTER_Y + LAP_RADIUS * Math.sin(LAP_START_ANGLE).toFloat(), (LAP_START_ANGLE + Math.PI / 2).toFloat())
@@ -168,7 +170,7 @@ class KalyServer(
                 SENSOR_ANG_STDEV, LINE_THRESHOLD, CHECK_WITHIN_ANGLE, MAX_RATIO, LCL_PLN_ROT_STEP, LCL_PLN_DIST_STEP,
                 LCL_PLN_GRID_STEP, LCL_PLN_GRID_SIZE, OBS_SIZE, SEARCH_DIST, GBL_PTH_PLN_STEP_DIST, GBL_PTH_PLN_ITRS,
                 MAP_REMOVE_INVALID_OBS_INTERVAL, MIN_MES_TIME, SAMPLE_WAIT_TIME, NN_ASSOC_THRESHOLD, persistentStorage,
-                LAP_POINTS, LAP_REACHED_DIST, START_POSE)
+                LAP_POINTS, LAP_REACHED_DIST, PATH_LOOKAHEAD, START_POSE)
     }
 
     fun configureRealFactory(robotConnectionCreator: SerialConnectionCreator, sensorConnectionCreator: SerialConnectionCreator): RealRobotSessionFactory {

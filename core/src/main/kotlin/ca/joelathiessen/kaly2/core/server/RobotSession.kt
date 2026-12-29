@@ -58,7 +58,8 @@ class RobotSession(
     slam: FastSLAM,
     localPlanner: LocalPlanner,
     globalPathPlanner: GlobalPathPlanner,
-    lapGoals: LapGoals? = null
+    lapGoals: LapGoals? = null,
+    lookahead: Float? = null
 ) {
 
     private val SUBCONC_INPUT_SIZE = 0
@@ -91,7 +92,7 @@ class RobotSession(
         val accurateOdo = AccurateSlamOdometry(robotPilot.poses.odoPose, { robotPilot.poses.odoPose })
 
         val subConsc = SubconsciousActed(robotPilot, accurateOdo, localPlanner,
-                sensor, spinner, gblManeuvers, minSubcMeasTime, sampleWaitTime)
+                sensor, spinner, gblManeuvers, minSubcMeasTime, sampleWaitTime, lookahead)
 
         val robotCore = RobotCoreActed(initialGoal, accurateOdo, slam, featureDetector, map, robotStorage, lapGoals)
 
