@@ -151,16 +151,23 @@ jobs:
           cache-from: type=gha,scope=website
           cache-to: ${{ steps.refs.outputs.this == 'website' && 'type=gha,mode=max,scope=website' || '' }}
 
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.refs.outputs.this == 'website'
+        with:
+          node-version-file: website/.nvmrc
+
       # The website's own CI also checks that the Cloudflare Worker lets all its files through, and
       # that it keeps running when kaly2 can't be reached
       - name: Test the website by itself
         if: steps.refs.outputs.this == 'website'
+        working-directory: website
         run: |
           docker run -d --name website-no-kaly2 --network host -e PORT=3102 \
             -e WS_ADDR=ws://127.0.0.1:9/api/ws/robot website:local
-          docker run --rm --network host -v "$PWD/website:/website:ro" \
-            -e BUILT_FILES="$(docker exec website-no-kaly2 ls dist)" node:22.20.0-alpine \
-            node /website/ci/website-server-test.mjs
+          npm ci --ignore-scripts
+          npm run install:site
+          npm test
+          BUILT_FILES="$(docker exec website-no-kaly2 ls dist)" npm run test:built
 
       # Saved again only when kaly2's dependencies or Bazel settings change
       - name: Restore Bazel's tools
