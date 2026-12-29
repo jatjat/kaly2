@@ -25,7 +25,7 @@ class GlobalPathPlanner(
     endPose: RobotPose,
     private val defaultNumItrs: Int = 1000,
     seed: Long = 0
-) {
+) : GlobalPlanner {
     val paths: ArrayList<PathSegmentInfo>
         get() {
             return ArrayList(pathList)
@@ -59,17 +59,19 @@ class GlobalPathPlanner(
         nodeCount = 1f
     }
 
-    fun planFrom(startPose: RobotPose, obstacles: MapTree) {
+    override fun planFrom(startPose: RobotPose, obstacles: MapTree) {
         start = startPose
         this.obstacles = obstacles
         reroot()
     }
 
-    fun planTo(endPose: RobotPose) {
+    override fun planTo(endPose: RobotPose) {
         end = endPose
     }
 
-    fun iterate(numItrs: Int = defaultNumItrs): List<PathSegmentInfo> {
+    override fun iterate() = iterate(defaultNumItrs)
+
+    fun iterate(numItrs: Int): List<PathSegmentInfo> {
         for (i in 0 until numItrs) {
             val xSearch = searchXBase + (rand.nextFloat() * doubleSearchDist)
             val ySearch = searchYBase + (rand.nextFloat() * doubleSearchDist)
@@ -116,7 +118,7 @@ class GlobalPathPlanner(
         }
     }
 
-    fun getManeuvers(): List<RobotPose> {
+    override fun getManeuvers(): List<RobotPose> {
         val poses = LinkedList<RobotPose>()
         var angle = start.heading
         val nearestToLast = pathTree.getNearestNeighbors(end.x, end.y)

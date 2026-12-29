@@ -8,8 +8,7 @@ import ca.joelathiessen.kaly2.core.map.MapTree
 import ca.joelathiessen.kaly2.core.odometry.CarModel
 import ca.joelathiessen.kaly2.core.odometry.RobotPose
 import ca.joelathiessen.kaly2.core.persistence.PersistentStorage
-import ca.joelathiessen.kaly2.core.planner.GlobalPathPlanner
-import ca.joelathiessen.kaly2.core.planner.linear.LinearPathSegmentRootFactory
+import ca.joelathiessen.kaly2.core.planner.AStarPathPlanner
 import ca.joelathiessen.kaly2.core.slam.FastSLAM
 import ca.joelathiessen.kaly2.core.slam.FastUnbiasedResampler
 import ca.joelathiessen.kaly2.core.slam.NNDataAssociator
@@ -53,8 +52,7 @@ class SimRobotSessionFactory(
     private val localPlannerGridSize: Float,
     private val obstacleSize: Float,
     private val globalPlannerSearchDist: Float,
-    private val globalPlannerStepDist: Float,
-    private val globalPlannerItrs: Int,
+    private val globalPlannerCellSize: Float,
     private val mapRemoveInvalidObsInterval: Int,
     private val minSubcMeasTime: Long,
     private val sampleWaitTime: Long,
@@ -113,15 +111,14 @@ class SimRobotSessionFactory(
             val localPlanner = LocalPlanner(0f, localPlannerRotStep, localPlannerDistStep, localPlannerGridStep,
                     localPlannerGridSize, obstacleSize)
 
-            val factory = LinearPathSegmentRootFactory()
-            val globalPathPlanner = GlobalPathPlanner(factory, obstacles, obstacleSize, globalPlannerSearchDist, globalPlannerStepDist,
-                    start, initalGoalPose, globalPlannerItrs, seeds.nextLong())
+            val globalPlanner = AStarPathPlanner(obstacles, obstacleSize, globalPlannerSearchDist, globalPlannerCellSize,
+                    start, initalGoalPose)
 
             val map = GlobalMap(obstacleSize, obstacleSize, mapRemoveInvalidObsInterval)
 
             return RobotSessionFactoryResult.LocalRobotSession(RobotSession(robotStorage.sid,
                     sessionStoppedWithNoSubscribersHandler, start, initalGoalPose, simPilot, simSpinner,
-                    simSensor, featureDetector, 0, sampleWaitTime, map, robotStorage, slam, localPlanner, globalPathPlanner,
+                    simSensor, featureDetector, 0, sampleWaitTime, map, robotStorage, slam, localPlanner, globalPlanner,
                     LapGoals(lapPoints, lapReachedDist), pathLookahead,
                     { subConsc, robotCore, planner -> TurnsRunner(RobotActors(subConsc, robotCore, planner) { ItrActorChannel() }, minSubcMeasTime) }))
         }

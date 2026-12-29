@@ -9,7 +9,7 @@ import ca.joelathiessen.kaly2.core.map.GlobalMap
 import ca.joelathiessen.kaly2.core.odometry.AccurateSlamOdometry
 import ca.joelathiessen.kaly2.core.odometry.RobotPose
 import ca.joelathiessen.kaly2.core.persistence.RobotStorage
-import ca.joelathiessen.kaly2.core.planner.GlobalPathPlanner
+import ca.joelathiessen.kaly2.core.planner.GlobalPlanner
 import ca.joelathiessen.kaly2.core.server.messages.RTFeature
 import ca.joelathiessen.kaly2.core.server.messages.RTMsg
 import ca.joelathiessen.kaly2.core.server.messages.RTParticle
@@ -52,10 +52,10 @@ class RobotSession(
     private val robotStorage: RobotStorage,
     slam: FastSLAM,
     localPlanner: LocalPlanner,
-    globalPathPlanner: GlobalPathPlanner,
+    globalPathPlanner: GlobalPlanner,
     lapGoals: LapGoals? = null,
     lookahead: Float? = null,
-    makeRunner: (SubconsciousActed, RobotCoreActed, GlobalPathPlanner) -> RobotRunner
+    makeRunner: (SubconsciousActed, RobotCoreActed, GlobalPlanner) -> RobotRunner
 ) {
 
     private val rtUpdateEventCont = EventContainer<RTMsg>()
