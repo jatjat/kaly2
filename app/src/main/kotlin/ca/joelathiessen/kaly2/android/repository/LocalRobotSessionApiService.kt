@@ -28,6 +28,7 @@ class LocalRobotSessionApiService @Inject constructor(private val server: KalySe
                                          onResponse: (sessionID: Long) -> Unit, onFailure: (failure: ApiServiceFailure) -> Unit) {
         val isNotSubscribedToAnotherSession = session == null || (sessionID != session?.sid && sessionID != null)
         if (isNotSubscribedToAnotherSession) {
+            session?.unsubscribeFromRTEvents(this.rtMessageHandler)
             session = server.inprocessAPI.getRobotSession(sessionID, isReal)
 
             val ses = session

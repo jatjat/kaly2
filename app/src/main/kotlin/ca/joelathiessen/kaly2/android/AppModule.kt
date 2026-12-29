@@ -24,11 +24,8 @@ class AppModule {
 
     @Provides
     @Singleton
-    fun provideMapImage(application: Application): AndroidJVMImage {
-        val options = BitmapFactory.Options()
-        options.inScaled = false
-        return AndroidImage(BitmapFactory.decodeResource(
-                application.resources, R.drawable.square_filled, options))
+    fun provideMapImage(): AndroidJVMImage {
+        return AndroidImage(BitmapFactory.decodeStream(KalyServer::class.java.getResourceAsStream("/images/squareFIlled.png")))
     }
 
     @Provides
