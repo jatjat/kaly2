@@ -36,9 +36,9 @@ maven.install(
         "joda-time:joda-time:2.9.9",
         "org.slf4j:slf4j-api:1.7.25",
         # Tests
-        "com.nhaarman:mockito-kotlin:1.5.0",
         "junit:junit:4.12",
-        "org.mockito:mockito-core:2.8.9",
+        "org.mockito:mockito-core:5.25.0",
+        "org.mockito.kotlin:mockito-kotlin:6.4.0",
     ],
     # Exact versions and checksums of every jar; refresh with: bazel run @maven//:pin
     lock_file = "//:maven_install.json",

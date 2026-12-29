@@ -1,6 +1,7 @@
 load("@rules_java//java:java_binary.bzl", "java_binary")
 load("@rules_java//java:java_import.bzl", "java_import")
 load("@rules_java//java:java_library.bzl", "java_library")
+load("@rules_kotlin//kotlin:core.bzl", "kt_kotlinc_options")
 load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_library", "kt_jvm_test")
 load("@rules_oci//oci:defs.bzl", "oci_image", "oci_load")
 load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
@@ -156,10 +157,10 @@ TEST_DEPS = [
     ":kdtree",
     ":test_util",
     "@maven//:com_google_code_gson_gson",
-    "@maven//:com_nhaarman_mockito_kotlin",
     "@maven//:gov_nist_math_jama",
     "@maven//:junit_junit",
     "@maven//:org_eclipse_jetty_jetty_websocket",
+    "@maven//:org_mockito_kotlin_mockito_kotlin",
     "@maven//:org_mockito_mockito_core",
 ]
 
@@ -170,13 +171,17 @@ WRONG_PACKAGE = {
     "LinearPathSegmentTest": "ca.joelathiessen.kaly2.core.tests.pc.unit.subconscious",
 }
 
+# Mockito needs Java 11 or newer
+kt_kotlinc_options(
+    name = "test_options",
+    jvm_target = "17",
+)
+
 # One target per test class, e.g. bazel test //core:RobotTest
 [kt_jvm_test(
     name = name,
     srcs = [src],
-    resource_strip_prefix = "core/src/test/resources",
-    # Mocks final Kotlin classes
-    resources = ["src/test/resources/mockito-extensions/org.mockito.plugins.MockMaker"],
+    kotlinc_opts = ":test_options",
     test_class = WRONG_PACKAGE.get(name, folder.replace("/", ".")) + "." + name,
     deps = TEST_DEPS,
 ) for src in glob([TESTS + "**/*Test.kt"]) for folder, name in [(

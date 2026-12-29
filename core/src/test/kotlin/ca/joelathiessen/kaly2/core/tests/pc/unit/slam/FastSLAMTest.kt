@@ -9,9 +9,9 @@ import ca.joelathiessen.kaly2.core.slam.FastUnbiasedResampler
 import ca.joelathiessen.kaly2.core.slam.NNDataAssociator
 import ca.joelathiessen.kaly2.core.slam.landmarks.AssociatableLandmarks
 import ca.joelathiessen.kaly2.core.slam.landmarks.Landmark
-import com.nhaarman.mockito_kotlin.any
-import com.nhaarman.mockito_kotlin.mock
-import com.nhaarman.mockito_kotlin.whenever
+import org.mockito.kotlin.any
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 import lejos.robotics.geometry.Point
 import lejos.robotics.navigation.Pose
 import org.junit.Assert.assertEquals

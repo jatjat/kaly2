@@ -1,7 +1,7 @@
-# Compile with the JDK 25 that Bazel's own Java tools need, but for Java 8, which the
-# server and tests run on. Both JDKs are downloaded, so the machine's JDK doesn't matter.
+# Compile for Java 8, which the EV3 runs, but run everything else on Java 25, like the live
+# server. The JDK is downloaded, so the machine's JDK doesn't matter.
 common --java_language_version=8
-common --java_runtime_version=remotejdk_8
+common --java_runtime_version=remotejdk_25
 common --tool_java_language_version=25
 common --tool_java_runtime_version=remotejdk_25
 # javac warns that Java 8 is obsolete on every compile
@@ -11,9 +11,6 @@ test --test_output=errors
 
 # Download protoc, which the Android rules use, instead of spending minutes compiling it
 common --@protobuf//bazel/toolchains:prefer_prebuilt_protoc
-
-# Run things on Java 25, like the live server. Tests stay on Java 8, which Mockito 2 needs
-run --java_runtime_version=remotejdk_25
 
 # ktlint has to run here to change the real files
 run:format --run_in_cwd
