@@ -1,6 +1,6 @@
 root = true
 
-# The rules ktlint 0.20.0 had when Gradle ran it. The ones added since would restyle most of the code.
+# The rules the code was written with, from ktlint 0.20.0. The ones added since would restyle most of it.
 [*.kt]
 ktlint_code_style = intellij_idea
 max_line_length = off
