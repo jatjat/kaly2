@@ -82,6 +82,15 @@ maven.install(
     ],
     use_starlark_android_rules = True,
 )
+# Dagger's compiler uses Guava, which would swap this for an empty version. The app doesn't
+# include Guava, so it would crash without the real one
+maven.artifact(
+    name = "android_maven",
+    artifact = "listenablefuture",
+    force_version = True,
+    group = "com.google.guava",
+    version = "1.0",
+)
 use_repo(maven, "android_maven")
 
 # Uses the Android SDK that ANDROID_HOME points to
