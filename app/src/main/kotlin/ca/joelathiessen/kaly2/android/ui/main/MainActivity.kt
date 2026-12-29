@@ -24,6 +24,7 @@ import javax.inject.Inject
 interface MainActivityView {
     fun showIterations(itrs: List<RTSlamInfoMsg>?)
     fun createBTBond(address: String, pin: String)
+    fun findBluetoothDevices()
 }
 
 class MainActivity : AppCompatActivity(), MainActivityView {
@@ -63,6 +64,11 @@ class MainActivity : AppCompatActivity(), MainActivityView {
                         presenter.onBluetoothDeviceFound(device.address, name)
                     }
                 }
+                BluetoothDevice.ACTION_BOND_STATE_CHANGED -> {
+                    if (intent.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, BluetoothDevice.BOND_NONE) == BluetoothDevice.BOND_BONDED) {
+                        presenter.onBluetoothDevicePaired(BluetoothAdapter.getDefaultAdapter()?.bondedDevices.orEmpty().map { it.name })
+                    }
+                }
             }
         }
     }
@@ -74,7 +80,9 @@ class MainActivity : AppCompatActivity(), MainActivityView {
 
         findViewById<BottomNavigationView>(R.id.navigation).setOnItemSelectedListener(onItemSelectedListener)
 
-        ContextCompat.registerReceiver(this, receiver, IntentFilter(BluetoothDevice.ACTION_FOUND), ContextCompat.RECEIVER_EXPORTED)
+        val filter = IntentFilter(BluetoothDevice.ACTION_FOUND)
+        filter.addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED)
+        ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
         ActivityCompat.requestPermissions(this,
                 arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT),
                 PERMISSIONS_REQUEST_BLUETOOTH)
@@ -83,7 +91,7 @@ class MainActivity : AppCompatActivity(), MainActivityView {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }) {
-            BluetoothAdapter.getDefaultAdapter()?.startDiscovery()
+            findBluetoothDevices()
         }
     }
 
@@ -114,5 +122,9 @@ class MainActivity : AppCompatActivity(), MainActivityView {
         val device = devices.get(address)
         device?.setPin(pin.toByteArray(charset("UTF-8")))
         device?.createBond()
+    }
+
+    override fun findBluetoothDevices() {
+        BluetoothAdapter.getDefaultAdapter()?.startDiscovery()
     }
 }

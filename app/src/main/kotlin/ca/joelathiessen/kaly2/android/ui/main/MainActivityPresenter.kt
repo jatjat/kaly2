@@ -38,6 +38,13 @@ class MainActivityPresenter(private val repository: RobotSessionRepository, priv
         }
     }
 
+    /** Android pairs one device at a time--and stops searching, so the other device has to be found again. */
+    fun onBluetoothDevicePaired(pairedNames: List<String?>) {
+        if (!pairedNames.containsAll(listOf(config.bluetoothRobotName, config.bluetoothSensorName))) {
+            view?.findBluetoothDevices()
+        }
+    }
+
     fun onViewAttached(view: MainActivityView) {
         this.view = view
 
