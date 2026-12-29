@@ -122,7 +122,7 @@ class RealRobotSessionFactory(
         val actors = RobotActors(subconscious, robotCore, parts.globalPathPlanner) { ReplayedChannel(robotStorage.getTurns(it)) }
         robotStorage.getSettings().forEach { actors.robotCoreInput.addMsg(it) }
         robotStorage.releaseSessionHistory()
-        return Replayer(actors, steps)
+        return Replayer(actors, robot, steps)
     }
 
     private inner class Parts(seed: Long) {
