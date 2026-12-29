@@ -92,6 +92,7 @@ java_binary(
 java_binary(
     name = "replay",
     main_class = "ca.joelathiessen.kaly2.core.server.Replay",
+    visibility = ["//app/e2e:__pkg__"],
     runtime_deps = [":core"],
 )
 

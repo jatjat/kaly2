@@ -71,6 +71,7 @@ android_binary(
         "versionName": "1.0",
     },
     tags = MANUAL,
+    visibility = ["//app/e2e:__pkg__"],
     deps = [":app"],
 )
 
@@ -138,4 +139,11 @@ test_suite(
     name = "tests",
     tags = MANUAL,
     tests = TESTS.keys(),
+)
+
+# Needs an emulator, see app/e2e/BUILD.bazel
+test_suite(
+    name = "emulator_tests",
+    tags = MANUAL,
+    tests = ["//app/e2e"],
 )

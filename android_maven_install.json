@@ -11,6 +11,7 @@
     "androidx.lifecycle:lifecycle-viewmodel": -1582760,
     "androidx.lifecycle:lifecycle-viewmodel-savedstate": -1224067507,
     "androidx.test.ext:junit": 923457984,
+    "androidx.test.uiautomator:uiautomator": 1262855732,
     "androidx.test:core": 1688755640,
     "androidx.test:runner": -1144989367,
     "com.google.android.material:material": 1308097419,
@@ -69,6 +70,9 @@
     "androidx.test.espresso:espresso-idling-resource:aar": 541320167,
     "androidx.test.ext:junit:aar": 1661920622,
     "androidx.test.services:storage:aar": -1813941403,
+    "androidx.test.uiautomator:uiautomator-shell-android:aar": -1435526765,
+    "androidx.test.uiautomator:uiautomator-shell:aar": -2084407312,
+    "androidx.test.uiautomator:uiautomator:aar": 842815940,
     "androidx.test:core:aar": -1496513223,
     "androidx.test:monitor:aar": 83867716,
     "androidx.test:runner:aar": -922383562,
@@ -407,6 +411,24 @@
         "jar": "f97e3cf6aaf4e3fb97ef219d37a9c0a0720183c1f6db87b37642521e26fb6d30"
       },
       "version": "1.6.0"
+    },
+    "androidx.test.uiautomator:uiautomator-shell-android:aar": {
+      "shasums": {
+        "jar": "f1ad18e269ae7a22f95d5f91d73e8ba68e4aa4dcae520e1ab3876cc1b017fbe0"
+      },
+      "version": "2.4.1"
+    },
+    "androidx.test.uiautomator:uiautomator-shell:aar": {
+      "shasums": {
+        "jar": "5c68699da3d19300559db068c0ea34ce5efea1de90e5e97ec4a7309807e53a4b"
+      },
+      "version": "2.4.1"
+    },
+    "androidx.test.uiautomator:uiautomator:aar": {
+      "shasums": {
+        "jar": "549858cf5b51b81576e1d2f3e7fbd4ce40bd6db2fe4954b7c3a62605165d0f25"
+      },
+      "version": "2.4.1"
     },
     "androidx.test:core:aar": {
       "shasums": {
@@ -1074,6 +1096,23 @@
     "androidx.test.services:storage:aar": [
       "androidx.annotation:annotation",
       "androidx.test:monitor:aar"
+    ],
+    "androidx.test.uiautomator:uiautomator-shell-android:aar": [
+      "androidx.test:core:aar",
+      "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "androidx.test.uiautomator:uiautomator-shell:aar": [
+      "androidx.test.uiautomator:uiautomator-shell-android:aar",
+      "org.jetbrains.kotlin:kotlin-stdlib"
+    ],
+    "androidx.test.uiautomator:uiautomator:aar": [
+      "androidx.annotation:annotation",
+      "androidx.test.uiautomator:uiautomator-shell:aar",
+      "androidx.test:core:aar",
+      "androidx.tracing:tracing:aar",
+      "junit:junit",
+      "org.jetbrains.kotlin:kotlin-stdlib",
+      "org.jspecify:jspecify"
     ],
     "androidx.test:core:aar": [
       "androidx.annotation:annotation",
@@ -2099,6 +2138,9 @@
       "androidx.test.espresso:espresso-idling-resource:aar",
       "androidx.test.ext:junit:aar",
       "androidx.test.services:storage:aar",
+      "androidx.test.uiautomator:uiautomator-shell-android:aar",
+      "androidx.test.uiautomator:uiautomator-shell:aar",
+      "androidx.test.uiautomator:uiautomator:aar",
       "androidx.test:core:aar",
       "androidx.test:monitor:aar",
       "androidx.test:runner:aar",
@@ -2213,6 +2255,9 @@
       "androidx.test.espresso:espresso-idling-resource:aar",
       "androidx.test.ext:junit:aar",
       "androidx.test.services:storage:aar",
+      "androidx.test.uiautomator:uiautomator-shell-android:aar",
+      "androidx.test.uiautomator:uiautomator-shell:aar",
+      "androidx.test.uiautomator:uiautomator:aar",
       "androidx.test:core:aar",
       "androidx.test:monitor:aar",
       "androidx.test:runner:aar",
