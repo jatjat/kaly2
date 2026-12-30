@@ -45,8 +45,12 @@ class KalySessionService(private val robotSessionManager: RobotSessionManager) :
 
     override fun modifySlamSettings(request: ModifySlamSettingsRequest, responses: StreamObserver<ModifySlamSettingsResponse>) {
         val session = findSession(request.robotSessionId, responses) ?: return
-        applySettings(session, request)
-        reply(responses, ModifySlamSettingsResponse.getDefaultInstance())
+        try {
+            applySettings(session, request)
+            reply(responses, ModifySlamSettingsResponse.getDefaultInstance())
+        } catch (e: IllegalArgumentException) {
+            responses.onError(Status.INVALID_ARGUMENT.withDescription(e.message).asRuntimeException())
+        }
     }
 
     override fun modifySessionSettings(request: ModifySessionSettingsRequest, responses: StreamObserver<ModifySessionSettingsResponse>) {
@@ -60,11 +64,15 @@ class KalySessionService(private val robotSessionManager: RobotSessionManager) :
         return object : StreamObserver<ControlRequest> {
             override fun onNext(request: ControlRequest) {
                 val session = subscriber.session
-                when {
-                    request.hasSubscribeNew() && session == null -> subscriber.subscribe(null)
-                    request.hasModifySlamSettings() && session != null -> applySettings(session, request.modifySlamSettings)
-                    request.hasModifySessionSettings() && session != null -> applySettings(session, request.modifySessionSettings)
-                    else -> subscriber.fail(Status.FAILED_PRECONDITION, "subscribeNew has to come first, and only once")
+                try {
+                    when {
+                        request.hasSubscribeNew() && session == null -> subscriber.subscribe(null)
+                        request.hasModifySlamSettings() && session != null -> applySettings(session, request.modifySlamSettings)
+                        request.hasModifySessionSettings() && session != null -> applySettings(session, request.modifySessionSettings)
+                        else -> subscriber.fail(Status.FAILED_PRECONDITION, "subscribeNew has to come first, and only once")
+                    }
+                } catch (e: IllegalArgumentException) {
+                    subscriber.fail(Status.INVALID_ARGUMENT, e.message)
                 }
             }
 
@@ -108,7 +116,7 @@ class KalySessionService(private val robotSessionManager: RobotSessionManager) :
             session = null
         }
 
-        fun fail(status: Status, description: String) {
+        fun fail(status: Status, description: String?) {
             unsubscribe()
             client.onError(status.withDescription(description).asRuntimeException())
         }

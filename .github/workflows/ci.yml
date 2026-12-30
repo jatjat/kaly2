@@ -64,14 +64,14 @@ jobs:
           other_tag=$([ "$other_ref" = master ] && echo master || echo "branch-$slug")
           printf '%s\n' "website=$website" "kaly2=$kaly2" "slug=$slug" "this=$this" "other=$other" "other_tag=$other_tag" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: jatjat/joelathiessen.ca
           ref: ${{ steps.refs.outputs.website }}
           path: website
           persist-credentials: false
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: jatjat/kaly2
           ref: ${{ steps.refs.outputs.kaly2 }}
@@ -79,13 +79,13 @@ jobs:
           persist-credentials: false
 
       - id: auth
-        uses: google-github-actions/auth@v3
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
           workload_identity_provider: projects/${{ secrets.GCP_PROJECT_NUMBER }}/locations/global/workloadIdentityPools/github/providers/github
           service_account: ci-build@${{ secrets.GCP_PROJECT }}.iam.gserviceaccount.com
           token_format: access_token
 
-      - uses: docker/login-action@v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: us-central1-docker.pkg.dev
           username: oauth2accesstoken
@@ -94,7 +94,7 @@ jobs:
       - name: See if master has Bazel's tools in its cache
         id: tools
         if: github.ref == 'refs/heads/master' && steps.refs.outputs.this == 'kaly2'
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cache/bazelisk
@@ -163,7 +163,7 @@ jobs:
             echo "d1b7af584e7a526be2a50353d3a88ad1e6a858913745f2fc1d1aa450b09003dd  kaly2/core/lib/exposed-0.8.6.jar" | sha256sum -c -
           fi
 
-      - uses: docker/setup-buildx-action@v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         if: steps.reuse.outputs.build_website == 'true'
         with:
           # The runner is thrown away anyway; skips ~15 s of teardown
@@ -172,7 +172,7 @@ jobs:
       # Layers are cached in GitHub's cache, so packages only reinstall when lockfiles change
       - name: Build the website image
         if: steps.reuse.outputs.build_website == 'true'
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: website
           tags: website:local
@@ -196,7 +196,7 @@ jobs:
       # Saved again only when kaly2's dependencies or Bazel settings change
       - name: Restore Bazel's tools
         if: steps.reuse.outputs.build_kaly2 == 'true'
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cache/bazelisk
@@ -206,7 +206,7 @@ jobs:
       # The last run's outputs, so only changed code recompiles
       - name: Restore Bazel's build outputs
         if: steps.reuse.outputs.build_kaly2 == 'true'
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/bazel-outputs
           key: bazel-outputs-${{ github.sha }}
@@ -251,7 +251,7 @@ jobs:
       # Branches get a preview, in this same job (same account) to skip a second job's startup
       - id: secrets
         if: github.ref != 'refs/heads/master'
-        uses: google-github-actions/get-secretmanager-secrets@v3
+        uses: google-github-actions/get-secretmanager-secrets@bc9c54b29fdffb8a47776820a7d26e77b379d262 # v3.0.0
         with:
           secrets: site_key:${{ secrets.GCP_PROJECT }}/site-key
 
@@ -385,7 +385,7 @@ jobs:
       SITE_URL: https://website-${{ secrets.GCP_PROJECT_NUMBER }}.us-central1.run.app
     steps:
       # The end-to-end tests are in the website's repo
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: jatjat/joelathiessen.ca
           ref: master
@@ -396,13 +396,13 @@ jobs:
         with:
           node-version-file: website/.nvmrc
 
-      - uses: google-github-actions/auth@v3
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
           workload_identity_provider: projects/${{ secrets.GCP_PROJECT_NUMBER }}/locations/global/workloadIdentityPools/github/providers/github
           service_account: ci-deploy-prod@${{ secrets.GCP_PROJECT }}.iam.gserviceaccount.com
 
       - id: secrets
-        uses: google-github-actions/get-secretmanager-secrets@v3
+        uses: google-github-actions/get-secretmanager-secrets@bc9c54b29fdffb8a47776820a7d26e77b379d262 # v3.0.0
         with:
           secrets: site_key:${{ secrets.GCP_PROJECT }}/site-key
 
@@ -485,7 +485,7 @@ jobs:
     if: github.event_name == 'delete' && github.event.ref_type == 'branch'
     runs-on: ubuntu-24.04
     steps:
-      - uses: google-github-actions/auth@v3
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
           workload_identity_provider: projects/${{ secrets.GCP_PROJECT_NUMBER }}/locations/global/workloadIdentityPools/github/providers/github
           service_account: ci-build@${{ secrets.GCP_PROJECT }}.iam.gserviceaccount.com
