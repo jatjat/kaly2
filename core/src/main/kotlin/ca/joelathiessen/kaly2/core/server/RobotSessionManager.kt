@@ -1,6 +1,5 @@
 package ca.joelathiessen.kaly2.core.server
 
-import ca.joelathiessen.kaly2.core.server.messages.RTMsg
 import java.util.HashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
@@ -90,12 +89,6 @@ class RobotSessionManager(
 
     @Synchronized
     private fun copySessions() = robotSessions.values.toList()
-
-    fun unsubscribeHandlerFromAllRTEvents(handler: (sender: Any, eventArgs: RTMsg) -> Unit) {
-        copySessions().forEach {
-            it.unsubscribeFromRTEvents(handler)
-        }
-    }
 
     private fun attemptHeartbeats() {
         copySessions().forEach {

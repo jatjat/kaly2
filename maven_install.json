@@ -13,16 +13,6 @@
     "joda-time:joda-time": -187295576,
     "junit:junit": 1849086067,
     "mysql:mysql-connector-java": 1297911093,
-    "org.eclipse.jetty:jetty-continuation": 860264100,
-    "org.eclipse.jetty:jetty-http": 994253813,
-    "org.eclipse.jetty:jetty-io": -455867117,
-    "org.eclipse.jetty:jetty-security": -466405971,
-    "org.eclipse.jetty:jetty-server": 940056368,
-    "org.eclipse.jetty:jetty-servlet": -1442100354,
-    "org.eclipse.jetty:jetty-util": -453751441,
-    "org.eclipse.jetty:jetty-webapp": -1931261894,
-    "org.eclipse.jetty:jetty-websocket": 1692691840,
-    "org.eclipse.jetty:jetty-xml": -33931696,
     "org.jetbrains.kotlin:kotlin-reflect": -1806966424,
     "org.jetbrains.kotlin:kotlin-runtime": 2125520387,
     "org.jetbrains.kotlin:kotlin-stdlib": -84985713,
@@ -57,23 +47,12 @@
     "io.grpc:grpc-stub": 1098344526,
     "io.grpc:grpc-util": -1755589308,
     "io.perfmark:perfmark-api": -1795841558,
-    "javax.servlet:servlet-api": 1949759031,
     "joda-time:joda-time": 1444653929,
     "junit:junit": -643342642,
     "mysql:mysql-connector-java": 394274383,
     "net.bytebuddy:byte-buddy": 858364056,
     "net.bytebuddy:byte-buddy-agent": -433855907,
     "org.codehaus.mojo:animal-sniffer-annotations": 923208762,
-    "org.eclipse.jetty:jetty-continuation": -1389029505,
-    "org.eclipse.jetty:jetty-http": -1275456541,
-    "org.eclipse.jetty:jetty-io": -1576487153,
-    "org.eclipse.jetty:jetty-security": 482279896,
-    "org.eclipse.jetty:jetty-server": 1769525355,
-    "org.eclipse.jetty:jetty-servlet": -359910179,
-    "org.eclipse.jetty:jetty-util": 1344317147,
-    "org.eclipse.jetty:jetty-webapp": -84468789,
-    "org.eclipse.jetty:jetty-websocket": -1243321092,
-    "org.eclipse.jetty:jetty-xml": -1196609220,
     "org.hamcrest:hamcrest-core": 649657847,
     "org.jspecify:jspecify": -109882726,
     "org.mockito.kotlin:mockito-kotlin": -1708556153,
@@ -213,12 +192,6 @@
       },
       "version": "0.27.0"
     },
-    "javax.servlet:servlet-api": {
-      "shasums": {
-        "jar": "c658ea360a70faeeadb66fb3c90a702e4142a0ab7768f9ae9828678e0d9ad4dc"
-      },
-      "version": "2.5"
-    },
     "joda-time:joda-time": {
       "shasums": {
         "jar": "b049a43c1057942e6acfbece008e4949b2e35d1658d0c8e06f4485397e2fa4e7"
@@ -254,66 +227,6 @@
         "jar": "9f13635596a6f8bd12f5557c3c88e0bb4ab15c314ed1c816f9172dae5897f917"
       },
       "version": "1.28"
-    },
-    "org.eclipse.jetty:jetty-continuation": {
-      "shasums": {
-        "jar": "db9e12f16955db814ea0c0f37353af64158d833a4ee3ba1acef5a203bc5807fe"
-      },
-      "version": "7.5.4.v20111024"
-    },
-    "org.eclipse.jetty:jetty-http": {
-      "shasums": {
-        "jar": "f98dd1a8c04362d896090991b6e8919a095e629cedf3ef1546aceae8fc7c7293"
-      },
-      "version": "7.5.4.v20111024"
-    },
-    "org.eclipse.jetty:jetty-io": {
-      "shasums": {
-        "jar": "6c7602e275cfa0e6c83eb7536a67c90e67e24cf0a7c335dfa5c43a807093d36b"
-      },
-      "version": "7.5.4.v20111024"
-    },
-    "org.eclipse.jetty:jetty-security": {
-      "shasums": {
-        "jar": "72700bc25c038f22b66b223fa6cdf5f34d6771492440a8293ab431f6e369295c"
-      },
-      "version": "7.5.4.v20111024"
-    },
-    "org.eclipse.jetty:jetty-server": {
-      "shasums": {
-        "jar": "658b45d4ff98668f9e6ac41fb5fb17a5b48a179fbc31988ab47f690cf9b08804"
-      },
-      "version": "7.5.4.v20111024"
-    },
-    "org.eclipse.jetty:jetty-servlet": {
-      "shasums": {
-        "jar": "0622018259dc7da361fdfa670629ac0e90a1ff8073c3f977d0e873b69cea3737"
-      },
-      "version": "7.5.4.v20111024"
-    },
-    "org.eclipse.jetty:jetty-util": {
-      "shasums": {
-        "jar": "c3df13a0dd65d9d686d0bb5b8d99a7d932d15758cb6f0312e57c0e918cb5a646"
-      },
-      "version": "7.5.4.v20111024"
-    },
-    "org.eclipse.jetty:jetty-webapp": {
-      "shasums": {
-        "jar": "589a2dfc491b4f337cbb6764fbc114ae7d369e59fc03dd8b7e229825c6073e40"
-      },
-      "version": "7.5.4.v20111024"
-    },
-    "org.eclipse.jetty:jetty-websocket": {
-      "shasums": {
-        "jar": "00d967300c68bcceda77c78db092324f541e49ef767801d6e777e4cd1739e3eb"
-      },
-      "version": "7.5.4.v20111024"
-    },
-    "org.eclipse.jetty:jetty-xml": {
-      "shasums": {
-        "jar": "b13bee63299b1ce381f794b9834d86cfd40acee7ff66ad5d71b9b340249c8921"
-      },
-      "version": "7.5.4.v20111024"
     },
     "org.hamcrest:hamcrest-core": {
       "shasums": {
@@ -409,35 +322,6 @@
     ],
     "junit:junit": [
       "org.hamcrest:hamcrest-core"
-    ],
-    "org.eclipse.jetty:jetty-http": [
-      "org.eclipse.jetty:jetty-io"
-    ],
-    "org.eclipse.jetty:jetty-io": [
-      "org.eclipse.jetty:jetty-util"
-    ],
-    "org.eclipse.jetty:jetty-security": [
-      "org.eclipse.jetty:jetty-server"
-    ],
-    "org.eclipse.jetty:jetty-server": [
-      "javax.servlet:servlet-api",
-      "org.eclipse.jetty:jetty-continuation",
-      "org.eclipse.jetty:jetty-http"
-    ],
-    "org.eclipse.jetty:jetty-servlet": [
-      "org.eclipse.jetty:jetty-security"
-    ],
-    "org.eclipse.jetty:jetty-webapp": [
-      "org.eclipse.jetty:jetty-servlet",
-      "org.eclipse.jetty:jetty-xml"
-    ],
-    "org.eclipse.jetty:jetty-websocket": [
-      "org.eclipse.jetty:jetty-http",
-      "org.eclipse.jetty:jetty-io",
-      "org.eclipse.jetty:jetty-util"
-    ],
-    "org.eclipse.jetty:jetty-xml": [
-      "org.eclipse.jetty:jetty-util"
     ],
     "org.mockito.kotlin:mockito-kotlin": [
       "org.mockito:mockito-core"
@@ -575,10 +459,6 @@
     "io.perfmark:perfmark-api": [
       "io.perfmark"
     ],
-    "javax.servlet:servlet-api": [
-      "javax.servlet",
-      "javax.servlet.http"
-    ],
     "joda-time:joda-time": [
       "org.joda.time",
       "org.joda.time.base",
@@ -681,60 +561,6 @@
     ],
     "org.codehaus.mojo:animal-sniffer-annotations": [
       "org.codehaus.mojo.animal_sniffer"
-    ],
-    "org.eclipse.jetty:jetty-continuation": [
-      "org.eclipse.jetty.continuation"
-    ],
-    "org.eclipse.jetty:jetty-http": [
-      "org.eclipse.jetty.http",
-      "org.eclipse.jetty.http.gzip",
-      "org.eclipse.jetty.http.security",
-      "org.eclipse.jetty.http.ssl"
-    ],
-    "org.eclipse.jetty:jetty-io": [
-      "org.eclipse.jetty.io",
-      "org.eclipse.jetty.io.bio",
-      "org.eclipse.jetty.io.nio"
-    ],
-    "org.eclipse.jetty:jetty-security": [
-      "org.eclipse.jetty.security",
-      "org.eclipse.jetty.security.authentication"
-    ],
-    "org.eclipse.jetty:jetty-server": [
-      "org.eclipse.jetty.server",
-      "org.eclipse.jetty.server.bio",
-      "org.eclipse.jetty.server.handler",
-      "org.eclipse.jetty.server.handler.jmx",
-      "org.eclipse.jetty.server.jmx",
-      "org.eclipse.jetty.server.nio",
-      "org.eclipse.jetty.server.session",
-      "org.eclipse.jetty.server.session.jmx",
-      "org.eclipse.jetty.server.ssl"
-    ],
-    "org.eclipse.jetty:jetty-servlet": [
-      "org.eclipse.jetty.servlet",
-      "org.eclipse.jetty.servlet.api",
-      "org.eclipse.jetty.servlet.jmx",
-      "org.eclipse.jetty.servlet.listener"
-    ],
-    "org.eclipse.jetty:jetty-util": [
-      "org.eclipse.jetty.util",
-      "org.eclipse.jetty.util.ajax",
-      "org.eclipse.jetty.util.component",
-      "org.eclipse.jetty.util.log",
-      "org.eclipse.jetty.util.resource",
-      "org.eclipse.jetty.util.security",
-      "org.eclipse.jetty.util.statistic",
-      "org.eclipse.jetty.util.thread"
-    ],
-    "org.eclipse.jetty:jetty-webapp": [
-      "org.eclipse.jetty.webapp"
-    ],
-    "org.eclipse.jetty:jetty-websocket": [
-      "org.eclipse.jetty.websocket"
-    ],
-    "org.eclipse.jetty:jetty-xml": [
-      "org.eclipse.jetty.xml"
     ],
     "org.hamcrest:hamcrest-core": [
       "org.hamcrest",
@@ -846,23 +672,12 @@
       "io.grpc:grpc-stub",
       "io.grpc:grpc-util",
       "io.perfmark:perfmark-api",
-      "javax.servlet:servlet-api",
       "joda-time:joda-time",
       "junit:junit",
       "mysql:mysql-connector-java",
       "net.bytebuddy:byte-buddy",
       "net.bytebuddy:byte-buddy-agent",
       "org.codehaus.mojo:animal-sniffer-annotations",
-      "org.eclipse.jetty:jetty-continuation",
-      "org.eclipse.jetty:jetty-http",
-      "org.eclipse.jetty:jetty-io",
-      "org.eclipse.jetty:jetty-security",
-      "org.eclipse.jetty:jetty-server",
-      "org.eclipse.jetty:jetty-servlet",
-      "org.eclipse.jetty:jetty-util",
-      "org.eclipse.jetty:jetty-webapp",
-      "org.eclipse.jetty:jetty-websocket",
-      "org.eclipse.jetty:jetty-xml",
       "org.hamcrest:hamcrest-core",
       "org.jspecify:jspecify",
       "org.mockito.kotlin:mockito-kotlin",

@@ -70,7 +70,7 @@ class MainActivityPresenterTest {
         api.failWith = null
         presenter().onViewAttached(view)
         val before = view.shown.size
-        api.send(object : RTRobotMsg { override val MSG_TYPE = "other" })
+        api.send(object : RTRobotMsg {})
         assertEquals(before, view.shown.size)
     }
 

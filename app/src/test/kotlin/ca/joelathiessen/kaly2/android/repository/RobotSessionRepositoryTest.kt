@@ -184,7 +184,7 @@ class RobotSessionRepositoryTest {
     @Test
     fun ignoresMessagesThatAreNotSteps() {
         subscribe()
-        api.send(object : RTRobotMsg { override val MSG_TYPE = "other" })
+        api.send(object : RTRobotMsg {})
 
         assertEquals(1, received.size)
         assertEquals(emptyList<Long>(), pastNumbers())

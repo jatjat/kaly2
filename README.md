@@ -10,7 +10,7 @@ You can explore its currently exposed functionality [on my website](http://www.j
 
 #### Completed:
 - FastSLAM localization (algorithm & unit tests)
-- websocket intermediated control using Jetty
+- control and live updates over gRPC, see `core/src/main/proto/SessionService.proto`
 - Persistent obstacle map using mostly the Exposed ORM, with H2/MySQL (impl. & unit tests)
 - low-level object avoidance (algorithm & unit tests)
 - Split-and-Merge feature detection (algorithm & unit tests)

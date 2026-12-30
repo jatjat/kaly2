@@ -28,9 +28,7 @@ data class RobotCoreActedResults(
     val subconcResults: SubconsciousActedResults,
     val particlePoses: List<Pose>,
     val numItrs: Long
-) : RTRobotMsg {
-    override val MSG_TYPE: String = "RobotCoreActedResults"
-}
+) : RTRobotMsg
 
 class RobotCoreActed(
     private val initialGoal: RobotPose,
