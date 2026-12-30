@@ -113,8 +113,9 @@ jobs:
           if [ "$THIS" = kaly2 ] && [ "$HAS_TOOLS" != true ]; then exit 0; fi
           image="us-central1-docker.pkg.dev/$PROJECT/site/$THIS"
           tested="$image:tested-$(git -C "$THIS" rev-parse 'HEAD^{tree}')"
-          if gcloud artifacts docker tags add "$tested" "$image:$GITHUB_SHA" --quiet; then
-            gcloud artifacts docker tags add "$tested" "$image:master" --quiet
+          # If this doesn't work, for example because no branch had these files, test everything.
+          # gcloud can't do it: it moves a tag by deleting it, which CI isn't allowed to do
+          if docker buildx imagetools create --prefer-index=false --tag "$image:$GITHUB_SHA" --tag "$image:master" "$tested"; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -415,7 +416,8 @@ jobs:
           THIS: ${{ steps.refs.outputs.this }}
         run: |
           image="us-central1-docker.pkg.dev/$PROJECT/site/$THIS"
-          gcloud artifacts docker tags add "$image:$GITHUB_SHA" "$image:tested-$(git -C "$THIS" rev-parse 'HEAD^{tree}')" --quiet
+          tested="$image:tested-$(git -C "$THIS" rev-parse 'HEAD^{tree}')"
+          docker buildx imagetools create --prefer-index=false --tag "$tested" "$image:$GITHUB_SHA"
 
   deploy:
     name: Deploy to Cloud Run
