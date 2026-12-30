@@ -127,6 +127,29 @@ class KalySessionServiceTest {
     }
 
     @Test
+    fun settingsThatMakeNoSenseAreRefused() {
+        val good = ModifySlamSettingsRequest.newBuilder().setNumParticles(20).setSensorDistVar(0.5f).setSensorAngVar(0.01f).build()
+        val bad = listOf(Float.NaN, Float.POSITIVE_INFINITY, -1f).flatMap {
+            listOf(good.toBuilder().setSensorDistVar(it).build(), good.toBuilder().setSensorAngVar(it).build())
+        } + listOf(0, 101, Int.MAX_VALUE).map { good.toBuilder().setNumParticles(it).build() }
+
+        for (settings in bad) {
+            val page = Page()
+            page.subscribe()
+            val robot = page.step().robotSessionId
+            page.requests.onNext(ControlRequest.newBuilder().setModifySlamSettings(settings).build())
+            assertEquals("for $settings", Status.Code.INVALID_ARGUMENT, page.end.poll(20, TimeUnit.SECONDS)?.code)
+            assertTrue("the robot stops", manager.findSession(robot) == null)
+        }
+
+        val watcher = calls.subscribeNew(SubscribeNewRequest.getDefaultInstance())
+        val robot = watcher.next().robotSessionId
+        val refused = runCatching { calls.modifySlamSettings(bad.first().toBuilder().setRobotSessionId(robot).build()) }.exceptionOrNull()
+        assertEquals(Status.Code.INVALID_ARGUMENT, (refused as? StatusRuntimeException)?.status?.code)
+        assertEquals("its robot drives on", robot, watcher.next().robotSessionId)
+    }
+
+    @Test
     fun everythingKaly2iosUsesWorks() {
         val steps = calls.subscribeNew(SubscribeNewRequest.getDefaultInstance())
         val robot = steps.next().robotSessionId
