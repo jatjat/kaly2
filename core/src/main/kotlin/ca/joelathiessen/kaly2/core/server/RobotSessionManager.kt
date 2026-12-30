@@ -71,6 +71,10 @@ class RobotSessionManager(
         return getHandlerResult
     }
 
+    /** Gets a robot session that's already running here, without creating one. */
+    @Synchronized
+    fun findSession(sid: Long): RobotSession? = robotSessions[sid]
+
     @Synchronized
     fun removeSession(sid: Long) {
         val session = robotSessions.get(sid)

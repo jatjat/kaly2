@@ -18,9 +18,15 @@ maven.install(
     name = "kaly2_maven",
     artifacts = [
         "com.github.salomonbrys.kotson:kotson:2.3.0",
-        "com.google.code.gson:gson:2.7",
+        "com.google.code.gson:gson:2.15.0",
         "com.h2database:h2:1.4.196",
+        "com.google.protobuf:protobuf-javalite:3.25.9",
         "gov.nist.math:jama:1.0.3",
+        # gRPC's smaller server, which also works on Android
+        "io.grpc:grpc-api:1.86.0",
+        "io.grpc:grpc-okhttp:1.86.0",
+        "io.grpc:grpc-protobuf-lite:1.86.0",
+        "io.grpc:grpc-stub:1.86.0",
         "mysql:mysql-connector-java:5.1.6",
         # Jetty 8+ doesn't work on Android
         "org.eclipse.jetty:jetty-continuation:7.5.4.v20111024",
@@ -48,6 +54,9 @@ maven.install(
         "org.jetbrains.kotlin:kotlin-reflect",
         "org.jetbrains.kotlin:kotlin-runtime",
         "org.jetbrains.kotlin:kotlin-stdlib",
+        "org.jetbrains.kotlin:kotlin-stdlib-common",
+        "org.jetbrains.kotlin:kotlin-stdlib-jdk7",
+        "org.jetbrains.kotlin:kotlin-stdlib-jdk8",
     ],
     repositories = ["https://repo1.maven.org/maven2"],
 )
@@ -138,6 +147,43 @@ http_file(
     sha256 = "863fb449dff3d682a28eef9d00efec86e7da80228a413a11d235eda7472478e5",
     url = "https://github.com/ktlint/ktlint/releases/download/2.0.0/ktlint",
 )
+
+# Make the Java code for core/src/main/proto. The versions have to match the libraries above
+[
+    http_file(
+        name = name,
+        executable = True,
+        sha256 = sha256,
+        url = "https://repo1.maven.org/maven2/" + path,
+    )
+    for name, path, sha256 in [
+        (
+            "protoc_linux_x86_64",
+            "com/google/protobuf/protoc/3.25.9/protoc-3.25.9-linux-x86_64.exe",
+            "277c8548ead748ac3e600d3b860f114d36a1311dff29568cd95115ad65f59e2f",
+        ),
+        (
+            "protoc_mac_arm64",
+            "com/google/protobuf/protoc/3.25.9/protoc-3.25.9-osx-aarch_64.exe",
+            "6db6172ef2ab95972707537c9deb26b024594654232f266d0952ec8e922b02b0",
+        ),
+        (
+            "protoc_mac_x86_64",
+            "com/google/protobuf/protoc/3.25.9/protoc-3.25.9-osx-x86_64.exe",
+            "6b50ae43955d195e5bdd15e03ae93866d3b578d4b44f4867b65300c4a041a37c",
+        ),
+        (
+            "protoc_gen_grpc_java_linux_x86_64",
+            "io/grpc/protoc-gen-grpc-java/1.86.0/protoc-gen-grpc-java-1.86.0-linux-x86_64.exe",
+            "d3371fe26b3682a8c6b4d740e8db512e43cb5e80efdb7efe91b6b191bb1ce07e",
+        ),
+        (
+            "protoc_gen_grpc_java_mac",
+            "io/grpc/protoc-gen-grpc-java/1.86.0/protoc-gen-grpc-java-1.86.0-osx-aarch_64.exe",
+            "ae63d686ca08012103cc4f6c553e04c7d63d62610442acf442ee32476fbb5b04",
+        ),
+    ]
+]
 
 oci = use_extension("@rules_oci//oci:extensions.bzl", "oci")
 
