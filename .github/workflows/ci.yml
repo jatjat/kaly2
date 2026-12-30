@@ -1,8 +1,10 @@
 # kaly2's CI, and the website's: jatjat/joelathiessen.ca has a short ci.yml that runs this file.
-# On every push: build this repo's app (the other repo's comes from the registry when it's
-# already been built), run both together on a throwaway Kubernetes cluster and test the robot demo.
-# kaly2 builds with Bazel, which also runs its unit tests.
-# Then branches get a preview, and master deploys. Deleting a branch removes its preview.
+# On every push to a branch, CI builds this repo's app and runs its unit tests. The other repo's app
+# comes from the image registry, if its CI already built it. Then CI starts both together as a
+# preview on Cloud Run, which also hosts the live site, and tests them there.
+# On master, CI starts the new version on Cloud Run without giving it to visitors, tests it, and
+# then switches visitors to it.
+# Deleting a branch removes its preview.
 name: CI
 
 on:
@@ -119,14 +121,6 @@ jobs:
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 
-      # Creating the cluster takes ~40 s, so it boots while the image builds. GitHub's
-      # machines come with kind.
-      - name: Start a throwaway Kubernetes cluster in the background
-        if: steps.tested.outputs.skip != 'true'
-        run: |
-          setsid nohup bash -c "kind create cluster --name ci --wait 180s; echo \$? > '$RUNNER_TEMP/kind.exit'" \
-            > "$RUNNER_TEMP/kind.log" 2>&1 < /dev/null &
-
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: steps.tested.outputs.skip != 'true'
         with:
@@ -141,13 +135,8 @@ jobs:
           OTHER: ${{ steps.refs.outputs.other }}
           OTHER_TAG: ${{ steps.refs.outputs.other_tag }}
         run: |
-          if docker pull -q "us-central1-docker.pkg.dev/$PROJECT/site/$OTHER:$OTHER_TAG"; then
-            docker tag "us-central1-docker.pkg.dev/$PROJECT/site/$OTHER:$OTHER_TAG" "$OTHER:local"
+          if docker buildx imagetools inspect "us-central1-docker.pkg.dev/$PROJECT/site/$OTHER:$OTHER_TAG" > /dev/null; then
             build_other=false
-            # Load it into the cluster as soon as the cluster is up, while this repo's image builds
-            setsid nohup bash -c "until [ -f '$RUNNER_TEMP/kind.exit' ]; do sleep 1; done; \
-              kind load docker-image '$OTHER:local' --name ci; echo \$? > '$RUNNER_TEMP/other.loaded'" \
-              > "$RUNNER_TEMP/other-load.log" 2>&1 < /dev/null &
           else
             echo "No $OTHER:$OTHER_TAG in the registry yet, so it gets built from source"
             build_other=true
@@ -202,7 +191,7 @@ jobs:
           npm ci --ignore-scripts
           npm run install:site
           npm test
-          BUILT_FILES="$(docker exec -w /app/server/dist website-no-kaly2 sh -c 'find * -type f')" npm run test:built
+          BUILT_FILES="$(docker exec -w /app/server/dist website-no-kaly2 sh -c 'find * -type f')" npm run test:built || { docker logs website-no-kaly2 --tail=30; exit 1; }
 
       # Saved again only when kaly2's dependencies or Bazel settings change
       - name: Restore Bazel's tools
@@ -237,60 +226,107 @@ jobs:
           # Bazel marks the outputs it used; keep only those, so the saved cache doesn't keep growing
           find ~/.cache/bazel-outputs -type f ! -newer "$RUNNER_TEMP/bazel-start" -delete
 
-      - name: Wait for the cluster
-        if: steps.tested.outputs.skip != 'true'
-        run: |
-          for i in $(seq 1 240); do [ -f "$RUNNER_TEMP/kind.exit" ] && break; sleep 1; done
-          cat "$RUNNER_TEMP/kind.log"
-          [ "$(cat "$RUNNER_TEMP/kind.exit" 2>/dev/null)" = 0 ]
-
-      - name: Run both on Kubernetes
+      - name: Push this repo's image
         if: steps.tested.outputs.skip != 'true'
         env:
-          THIS: ${{ steps.refs.outputs.this }}
+          IMG: ${{ steps.refs.outputs.this }}
+          SLUG: ${{ steps.refs.outputs.slug }}
           OTHER: ${{ steps.refs.outputs.other }}
+          OTHER_TAG: ${{ steps.refs.outputs.other_tag }}
           BUILT_OTHER: ${{ steps.reuse.outputs.build_other }}
         run: |
-          if [ "$BUILT_OTHER" = true ]; then
-            kind load docker-image "$THIS:local" "$OTHER:local" --name ci
-          else
-            kind load docker-image "$THIS:local" --name ci
-            until [ -f "$RUNNER_TEMP/other.loaded" ]; do sleep 1; done
-            cat "$RUNNER_TEMP/other-load.log"; [ "$(cat "$RUNNER_TEMP/other.loaded")" = 0 ]
+          reg="us-central1-docker.pkg.dev/$PROJECT/site"
+          # The branch tag lets the other repo's CI reuse this image for a same-named branch
+          tag=$([ "$GITHUB_REF" = refs/heads/master ] && echo master || echo "branch-$SLUG")
+          for t in "$GITHUB_SHA" "$tag"; do
+            docker tag "$IMG:local" "$reg/$IMG:$t"
+            docker push -q "$reg/$IMG:$t"
+          done
+          # A same-named branch of the other repo built here goes up too, for the preview
+          if [ "$BUILT_OTHER" = true ] && [ "$OTHER_TAG" != master ]; then
+            docker tag "$OTHER:local" "$reg/$OTHER:$OTHER_TAG"
+            docker push -q "$reg/$OTHER:$OTHER_TAG"
           fi
-          kubectl apply -f kaly2/k8s/kaly2.yaml -f website/k8s/website.yaml
-          kubectl rollout status deploy/kaly2 --timeout=180s
-          kubectl rollout status deploy/website --timeout=180s
 
-      - name: Test the robot demo end to end
-        if: steps.tested.outputs.skip != 'true'
+      # Branches get a preview, in this same job (same account) to skip a second job's startup
+      - id: secrets
+        if: github.ref != 'refs/heads/master'
+        uses: google-github-actions/get-secretmanager-secrets@v3
+        with:
+          secrets: site_key:${{ secrets.GCP_PROJECT }}/site-key
+
+      - name: Deploy a preview and test it
+        id: preview
+        if: github.ref != 'refs/heads/master'
+        env:
+          SLUG: ${{ steps.refs.outputs.slug }}
+          SITE_KEY: ${{ steps.secrets.outputs.site_key }}
+          OTHER_TAG: ${{ steps.refs.outputs.other_tag }}
         run: |
-          kubectl port-forward svc/website 3000:3000 &
-          sleep 3
-          curl -fsS -o /dev/null http://localhost:3000/
-          curl -fsS -o /dev/null http://localhost:3000/public/res.pdf
+          # Fails if another branch's preview is deploying at the same moment, so try 3 times
+          cr() {
+            for _ in 1 2 3; do
+              gcloud run "$@" --project "$PROJECT" --region us-central1 --quiet && return
+              sleep 20
+            done
+            return 1
+          }
+          reg="us-central1-docker.pkg.dev/$PROJECT/site"
+          host() { echo "https://$1---$2-$PROJECT_NUMBER.us-central1.run.app"; }
+          # --max limits the servers of all kaly2 versions together, --max-instances those of one version.
+          # Cloud Run only allows 4 CPUs with at least 2 GiB of memory
+          size=(--cpu 4 --memory 2Gi --concurrency 5 --max 3 --max-instances 3 --timeout 3600
+            --execution-environment gen2 --port 50051 --use-http2
+            --add-volume name=db,type=ephemeral-disk,size=10Gi --add-volume-mount volume=db,mount-path=/root)
+          # The fixed random seed makes every robot on a kaly2 preview drive the same way
+          robot=(--update-env-vars JAVA_TOOL_OPTIONS=-Dkaly2.seed=1)
+          tries=1
+          # If the other repo has a branch with the same name, the preview uses that branch too
+          if [ "$GITHUB_REPOSITORY" = jatjat/kaly2 ]; then
+            # This kaly2 branch, with a copy of the live website (or its same-named branch)
+            tag="k-$SLUG"; kind=kaly2
+            cr deploy kaly2-preview --image "$reg/kaly2:$GITHUB_SHA" --tag "$tag" --no-traffic "${size[@]}" "${robot[@]}"
+            kaly2_url=$(host "$tag" kaly2-preview)
+            website_image="$reg/website:$OTHER_TAG"
+          else
+            # This website branch, talking to the live kaly2 (or a copy of its same-named branch)
+            tag="w-$SLUG"; kind=website
+            if [ "$OTHER_TAG" = master ]; then
+              kaly2_url="https://kaly2-$PROJECT_NUMBER.us-central1.run.app"
+              # The live kaly2 gives every robot another random seed, so the test may try 3 robots
+              tries=3
+            else
+              cr deploy kaly2-preview --image "$reg/kaly2:$OTHER_TAG" --tag "$tag" --no-traffic "${size[@]}" "${robot[@]}"
+              kaly2_url=$(host "$tag" kaly2-preview)
+            fi
+            website_image="$reg/website:$GITHUB_SHA"
+          fi
+          # Cloud Run only tells the website over HTTP/2 that a page was closed. Session affinity sends
+          # a page's calls to the website's server that has its robot's stream
+          cr deploy website-preview --image "$website_image" --tag "$tag" --no-traffic --use-http2 --session-affinity --timeout 3600 \
+            --update-env-vars "KALY2_ADDR=$kaly2_url,HTTP2=true"
+          url=$(host "$tag" website-preview)
+          curl -fsS -o /dev/null -H "x-site-key: $SITE_KEY" "$url/"
           npm ci --prefix website --ignore-scripts
-          node website/ci/robot-demo-test.mjs http://localhost:3000
+          until node website/ci/robot-demo-test.mjs "$url"; do
+            tries=$((tries - 1))
+            if [ "$tries" = 0 ]; then exit 1; fi
+          done
+          echo "Preview: https://joelathiessen.ca/share/$kind/$SLUG/" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
 
-      # Uses the Chrome that comes with GitHub's machines, and the port forwarded above
-      - name: Use the website in a browser
-        if: steps.tested.outputs.skip != 'true'
+      # Playwright uses the Chrome that's already installed on GitHub's machines
+      - name: Use the preview in a browser
+        if: github.ref != 'refs/heads/master'
         working-directory: website/e2e
         env:
-          SITE_URL: http://localhost:3000/
+          SITE_KEY: ${{ steps.secrets.outputs.site_key }}
+          SITE_URL: ${{ steps.preview.outputs.url }}/
         run: |
           npm ci --ignore-scripts
           npm test
 
-      - name: Show app logs
-        if: failure()
-        run: |
-          kubectl logs deploy/kaly2 --tail=50 || true
-          kubectl logs deploy/website --tail=50 || true
-          docker logs website-no-kaly2 --tail=30 || true
-          tail -20 "$RUNNER_TEMP/kind.log" || true
-
-      # It takes over 3 minutes, so skip it if this branch only changes files the app doesn't use
+      # The Android tests are skipped if this branch only changes files that the Android app doesn't use
       - name: See if the Android app could have changed
         id: app
         if: steps.refs.outputs.this == 'kaly2' && steps.tested.outputs.skip != 'true'
@@ -327,95 +363,9 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -packet-streamer-endpoint default
           script: bazel test --config=ci //app:emulator_tests
 
-      - name: Push this repo's image
-        if: steps.tested.outputs.skip != 'true'
-        env:
-          IMG: ${{ steps.refs.outputs.this }}
-          SLUG: ${{ steps.refs.outputs.slug }}
-          OTHER: ${{ steps.refs.outputs.other }}
-          OTHER_TAG: ${{ steps.refs.outputs.other_tag }}
-          BUILT_OTHER: ${{ steps.reuse.outputs.build_other }}
-        run: |
-          reg="us-central1-docker.pkg.dev/$PROJECT/site"
-          # The branch tag lets the other repo's CI reuse this image for a same-named branch
-          tag=$([ "$GITHUB_REF" = refs/heads/master ] && echo master || echo "branch-$SLUG")
-          for t in "$GITHUB_SHA" "$tag"; do
-            docker tag "$IMG:local" "$reg/$IMG:$t"
-            docker push -q "$reg/$IMG:$t"
-          done
-          # A same-named branch of the other repo built here goes up too, for the preview
-          if [ "$BUILT_OTHER" = true ] && [ "$OTHER_TAG" != master ]; then
-            docker tag "$OTHER:local" "$reg/$OTHER:$OTHER_TAG"
-            docker push -q "$reg/$OTHER:$OTHER_TAG"
-          fi
-
-      # Branch pushes get a preview, in this same job (same account) to skip a second job's startup
-      - id: secrets
-        if: github.ref != 'refs/heads/master' && github.event_name == 'push'
-        uses: google-github-actions/get-secretmanager-secrets@v3
-        with:
-          secrets: site_key:${{ secrets.GCP_PROJECT }}/site-key
-
-      - name: Deploy a preview and test it
-        if: github.ref != 'refs/heads/master' && github.event_name == 'push'
-        env:
-          SLUG: ${{ steps.refs.outputs.slug }}
-          SITE_KEY: ${{ steps.secrets.outputs.site_key }}
-          OTHER_TAG: ${{ steps.refs.outputs.other_tag }}
-        run: |
-          # Fails if another branch's preview is deploying at the same moment, so try 3 times
-          cr() {
-            for _ in 1 2 3; do
-              gcloud run "$@" --project "$PROJECT" --region us-central1 --quiet && return
-              sleep 20
-            done
-            return 1
-          }
-          reg="us-central1-docker.pkg.dev/$PROJECT/site"
-          host() { echo "https://$1---$2-$PROJECT_NUMBER.us-central1.run.app"; }
-          # kaly2's simulation needs 4 CPUs to stay above 30 steps a second from a cold start,
-          # and Cloud Run needs 2 GiB of memory with 4 CPUs
-          size=(--cpu 4 --memory 2Gi --max 10 --timeout 3600 --execution-environment gen2 --port 50051 --use-http2
-            --add-volume name=db,type=ephemeral-disk,size=10Gi --add-volume-mount volume=db,mount-path=/root)
-          # Every preview of kaly2 gets the same robot, like in k8s/kaly2.yaml. The live kaly2 gives
-          # each visitor another one, and about 1 in 10 is slow, so there it can take a few tries
-          robot=(--update-env-vars JAVA_TOOL_OPTIONS=-Dkaly2.seed=1)
-          tries=1
-          # Like the test above, a same-named branch of the other repo is paired with this one
-          if [ "$GITHUB_REPOSITORY" = jatjat/kaly2 ]; then
-            # This kaly2 branch, with a copy of the live website (or its same-named branch)
-            tag="k-$SLUG"; kind=kaly2
-            cr deploy kaly2-preview --image "$reg/kaly2:$GITHUB_SHA" --tag "$tag" --no-traffic "${size[@]}" "${robot[@]}"
-            kaly2_url=$(host "$tag" kaly2-preview)
-            website_image="$reg/website:$OTHER_TAG"
-          else
-            # This website branch, talking to the live kaly2 (or a copy of its same-named branch)
-            tag="w-$SLUG"; kind=website
-            if [ "$OTHER_TAG" = master ]; then
-              kaly2_url="https://kaly2-$PROJECT_NUMBER.us-central1.run.app"
-              tries=3
-            else
-              cr deploy kaly2-preview --image "$reg/kaly2:$OTHER_TAG" --tag "$tag" --no-traffic "${size[@]}" "${robot[@]}"
-              kaly2_url=$(host "$tag" kaly2-preview)
-            fi
-            website_image="$reg/website:$GITHUB_SHA"
-          fi
-          # Cloud Run only tells the website over HTTP/2 that a page was closed. Session affinity sends
-          # a page's calls to the website's server that has its robot's stream
-          cr deploy website-preview --image "$website_image" --tag "$tag" --no-traffic --use-http2 --session-affinity --timeout 3600 \
-            --update-env-vars "KALY2_ADDR=$kaly2_url,HTTP2=true"
-          url=$(host "$tag" website-preview)
-          curl -fsS -o /dev/null -H "x-site-key: $SITE_KEY" "$url/"
-          npm ci --prefix website --ignore-scripts
-          until node website/ci/robot-demo-test.mjs "$url"; do
-            tries=$((tries - 1))
-            if [ "$tries" = 0 ]; then exit 1; fi
-          done
-          echo "Preview: https://joelathiessen.ca/share/$kind/$SLUG/" | tee -a "$GITHUB_STEP_SUMMARY"
-
       # Not if it was tested with the other repo's branch, which master doesn't have yet
       - name: Remember that these files passed
-        if: github.ref != 'refs/heads/master' && github.event_name == 'push' && steps.refs.outputs.other_tag == 'master'
+        if: github.ref != 'refs/heads/master' && steps.refs.outputs.other_tag == 'master'
         env:
           THIS: ${{ steps.refs.outputs.this }}
         run: |
@@ -434,7 +384,7 @@ jobs:
     env:
       SITE_URL: https://website-${{ secrets.GCP_PROJECT_NUMBER }}.us-central1.run.app
     steps:
-      # For the end-to-end test script
+      # The end-to-end tests are in the website's repo
       - uses: actions/checkout@v7
         with:
           repository: jatjat/joelathiessen.ca
@@ -457,15 +407,15 @@ jobs:
           secrets: site_key:${{ secrets.GCP_PROJECT }}/site-key
 
       # GitHub's machines come with gcloud, which uses the sign-in above
-      - name: Deploy, test the live site, roll back if the test fails
-        env:
-          SITE_KEY: ${{ steps.secrets.outputs.site_key }}
+      - name: Start the new version, without visitors
+        id: next
         run: |
           svc=$([ "$GITHUB_REPOSITORY" = jatjat/kaly2 ] && echo kaly2 || echo website)
-          # kaly2's simulation needs 4 CPUs to stay above 30 steps a second from a cold start,
-          # and Cloud Run needs 2 GiB of memory with 4 CPUs
           if [ "$svc" = kaly2 ]; then
-            size=(--cpu 4 --memory 2Gi --max 10 --timeout 3600 --execution-environment gen2 --port 50051 --use-http2
+            # --max limits the servers of all kaly2 versions together, --max-instances those of one
+            # version. Cloud Run only allows 4 CPUs with at least 2 GiB of memory
+            size=(--cpu 4 --memory 2Gi --concurrency 5 --max 3 --max-instances 3 --timeout 3600
+              --execution-environment gen2 --port 50051 --use-http2
               --add-volume name=db,type=ephemeral-disk,size=10Gi --add-volume-mount volume=db,mount-path=/root)
           else
             # Streams last up to an hour, the longest that Cloud Run allows. Cloud Run only tells the
@@ -474,21 +424,59 @@ jobs:
             size=(--cpu 1 --timeout 3600 --use-http2 --session-affinity
               --update-env-vars "KALY2_ADDR=https://kaly2-$PROJECT_NUMBER.us-central1.run.app,HTTP2=true")
           fi
-          cr() { gcloud run "$@" --project "$PROJECT" --region us-central1 --quiet; }
-          before=$(cr services describe "$svc" --format=json | jq -r '.status.traffic[] | select(.percent == 100).revisionName')
-          cr deploy "$svc" --image "us-central1-docker.pkg.dev/$PROJECT/site/$svc:$GITHUB_SHA" "${size[@]}"
-          cr services update-traffic "$svc" --to-latest
-          npm ci --prefix website --ignore-scripts
-          # Each try gets another robot, and about 1 in 10 is slow
-          works() {
-            curl -fsS -o /dev/null -H "x-site-key: $SITE_KEY" "$SITE_URL/" &&
-              node website/ci/robot-demo-test.mjs "$SITE_URL"
+          # CI of both repos deploys the website. gcloud fails if they do that at the same moment, so cr
+          # tries 3 times
+          cr() {
+            for _ in 1 2 3; do
+              gcloud run "$@" --project "$PROJECT" --region us-central1 --quiet && return
+              sleep 20
+            done
+            return 1
           }
-          if works || works || works; then
-            echo "The live site works with the new $svc"
+          live() { cr services describe "$1" --format=json | jq -r '.status.traffic[] | select(.percent == 100).revisionName'; }
+          host() { echo "https://$1---$2-$PROJECT_NUMBER.us-central1.run.app"; }
+          before=$(live "$svc")
+          run="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          printf '%s\n' "svc=$svc" "before=${before:?}" "version=$svc-$run" >> "$GITHUB_OUTPUT"
+          cr deploy "$svc" --image "us-central1-docker.pkg.dev/$PROJECT/site/$svc:$GITHUB_SHA" "${size[@]}" \
+            --no-traffic --tag next --revision-suffix "$run"
+          if [ "$svc" = website ]; then
+            echo "url=$(host next website)" >> "$GITHUB_OUTPUT"
           else
-            echo "The live site test failed, so $svc goes back to $before"
-            cr services update-traffic "$svc" --to-revisions "$before=100"
+            # Only the website can call kaly2. So this starts a copy of the live website that uses the
+            # new kaly2 and that visitors don't get
+            image=$(cr revisions describe "$(live website)" --format='value(spec.containers[0].image)')
+            cr deploy website --image "$image" --no-traffic --tag next-kaly2 --update-env-vars "KALY2_ADDR=$(host next kaly2)"
+            echo "url=$(host next-kaly2 website)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Test the new version
+        env:
+          SITE_KEY: ${{ steps.secrets.outputs.site_key }}
+          URL: ${{ steps.next.outputs.url }}
+        run: |
+          npm ci --prefix website --ignore-scripts
+          npm ci --prefix website/e2e --ignore-scripts
+          # The live kaly2 gives every robot another random seed, so this tries up to 3 robots
+          robot() { node website/ci/robot-demo-test.mjs "$URL"; }
+          robot || robot || robot
+          SITE_URL="$URL/" npm test --prefix website/e2e
+
+      - name: Give it to visitors, and go back if the live site doesn't work with it
+        env:
+          SITE_KEY: ${{ steps.secrets.outputs.site_key }}
+          SVC: ${{ steps.next.outputs.svc }}
+          VERSION: ${{ steps.next.outputs.version }}
+          BEFORE: ${{ steps.next.outputs.before }}
+        run: |
+          visitors_get() { gcloud run services update-traffic "$SVC" --to-revisions "$1=100" --project "$PROJECT" --region us-central1 --quiet; }
+          visitors_get "$VERSION"
+          robot() { node website/ci/robot-demo-test.mjs "$SITE_URL"; }
+          if robot || robot || robot; then
+            echo "The live site works with $VERSION"
+          else
+            echo "The live site doesn't work with $VERSION, so it goes back to $BEFORE"
+            visitors_get "$BEFORE"
             exit 1
           fi
 

@@ -5,10 +5,7 @@ load("@rules_java//java:java_import.bzl", "java_import")
 # makes the root a package, which MODULE.bazel needs to find maven_install.json.
 
 exports_files(
-    [
-        ".github/workflows/ci.yml",
-        "k8s/kaly2.yaml",
-    ],
+    [".github/workflows/ci.yml"],
     visibility = ["//checks:__pkg__"],
 )
 

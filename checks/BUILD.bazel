@@ -27,10 +27,7 @@ kt_jvm_test(
     name = "DeploySettingsTest",
     size = "small",
     srcs = ["DeploySettingsTest.kt"],
-    data = [
-        "//:.github/workflows/ci.yml",
-        "//:k8s/kaly2.yaml",
-    ],
+    data = ["//:.github/workflows/ci.yml"],
     test_class = "DeploySettingsTest",
     deps = ["@maven//:junit_junit"],
 )
