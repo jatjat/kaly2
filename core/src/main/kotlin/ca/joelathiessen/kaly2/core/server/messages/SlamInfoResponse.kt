@@ -4,7 +4,6 @@ import ca.joelathiessen.kaly2.core.featuredetector.Feature
 import ca.joelathiessen.kaly2.core.odometry.RobotPose
 import ca.joelathiessen.kaly2.core.slam.Particle
 import ca.joelathiessen.kaly2.core.slam.landmarks.Landmark
-import com.google.gson.annotations.Expose
 
 class RTSlamInfoMsg(
     val sessionID: Long,
@@ -16,10 +15,7 @@ class RTSlamInfoMsg(
     val bestPose: RTPose,
     val odoPose: RTPose,
     val truePose: RTPose?
-) : RTRobotMsg {
-    @Expose(serialize = false, deserialize = false)
-    override var MSG_TYPE = "slamInfo"
-}
+) : RTRobotMsg
 
 class RTPose(
     val x: Float,

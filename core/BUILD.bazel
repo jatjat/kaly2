@@ -126,16 +126,6 @@ kt_jvm_library(
         "@maven//:io_grpc_grpc_api",
         "@maven//:io_grpc_grpc_stub",
         "@maven//:joda_time_joda_time",
-        "@maven//:org_eclipse_jetty_jetty_continuation",
-        "@maven//:org_eclipse_jetty_jetty_http",
-        "@maven//:org_eclipse_jetty_jetty_io",
-        "@maven//:org_eclipse_jetty_jetty_security",
-        "@maven//:org_eclipse_jetty_jetty_server",
-        "@maven//:org_eclipse_jetty_jetty_servlet",
-        "@maven//:org_eclipse_jetty_jetty_util",
-        "@maven//:org_eclipse_jetty_jetty_webapp",
-        "@maven//:org_eclipse_jetty_jetty_websocket",
-        "@maven//:org_eclipse_jetty_jetty_xml",
     ],
 )
 
@@ -184,10 +174,7 @@ oci_image(
         "-jar",
         "kaly2.jar",
     ],
-    exposed_ports = [
-        "9000/tcp",
-        "50051/tcp",
-    ],
+    exposed_ports = ["50051/tcp"],
     tars = [":server_layer"],
     workdir = "/app",
 )
@@ -218,12 +205,10 @@ TEST_DEPS = [
     ":kdtree",
     ":session_service",
     ":test_util",
-    "@maven//:com_google_code_gson_gson",
     "@maven//:gov_nist_math_jama",
     "@maven//:io_grpc_grpc_api",
     "@maven//:io_grpc_grpc_stub",
     "@maven//:junit_junit",
-    "@maven//:org_eclipse_jetty_jetty_websocket",
     "@maven//:org_mockito_kotlin_mockito_kotlin",
     "@maven//:org_mockito_mockito_core",
 ]

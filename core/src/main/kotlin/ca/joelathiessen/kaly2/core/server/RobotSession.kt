@@ -143,7 +143,7 @@ class RobotSession(
             val rtMsg = RTMsg(RTSlamInfoMsg(sid, iteration, System.currentTimeMillis(), rtParticlePoses, rtFeatures, rtBestPose,
                     rtOdoPos, rtTruePos))
 
-            val rtFullMsg = RTMsg(results, requestingNoNetworkSend = true)
+            val rtFullMsg = RTMsg(results)
 
             synchronized(rtEventSubscriptionLock) {
                 rtUpdateEventCont(this, rtMsg)

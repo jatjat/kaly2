@@ -8,12 +8,6 @@ import ca.joelathiessen.util.image.jvm.JVMImage
 import ca.joelathiessen.util.isAndroid
 import io.grpc.Grpc
 import io.grpc.InsecureServerCredentials
-import org.eclipse.jetty.server.Server
-import org.eclipse.jetty.server.handler.HandlerList
-import org.eclipse.jetty.servlet.DefaultServlet
-import org.eclipse.jetty.servlet.ServletContextHandler
-import org.eclipse.jetty.util.log.Log
-import org.eclipse.jetty.util.log.StdErrLog
 import java.net.InetAddress
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
@@ -36,12 +30,8 @@ class KalyServer(
 
     val inprocessAPI: ApplicationAPI
 
-    val PORT = 9000
-    val GRPC_PORT = 50051
-    val GRPC_MIN_PING_SECONDS = 10L
-    val WEBSOCKET_API_ROBOT_PATH = "/api/ws/robot"
-    val REST_API_ROBOT_PATH = "/api/rest/robot"
-    val ROOT_PATH = "/"
+    val PORT = 50051
+    val MIN_PING_SECONDS = 10L
     val ERR_SLEEP = 5000L
 
     companion object {
@@ -66,44 +56,13 @@ class KalyServer(
     }
 
     fun serve() {
-        serveGrpc()
         thread(name = "KalyServerWrapper") {
-            val logger = StdErrLog()
-            logger.level = StdErrLog.LEVEL_DEBUG
-            Log.setLog(logger)
-
-            val servletContextHandler = ServletContextHandler()
-            servletContextHandler.setAttribute("robotSessionManager", robotSessionManager)
-            servletContextHandler.addServlet(KalyWebSocketServlet::class.java, WEBSOCKET_API_ROBOT_PATH)
-            servletContextHandler.addServlet(RestApiServlet::class.java, REST_API_ROBOT_PATH)
-            servletContextHandler.addServlet(DefaultServlet::class.java, ROOT_PATH)
-
-            val contexts = HandlerList()
-            contexts.handlers = arrayOf(servletContextHandler)
-
             while (true) {
                 try {
-                    val webserver = Server(PORT)
-                    webserver.handler = contexts
-                    webserver.start()
-                    webserver.dump(System.err)
-                    webserver.join()
-                } catch (e: Throwable) {
-                    e.printStackTrace(System.err)
-                    Thread.sleep(ERR_SLEEP)
-                }
-            }
-        }
-    }
-
-    private fun serveGrpc() {
-        thread(name = "KalyGrpcServerWrapper") {
-            while (true) {
-                try {
-                    val server = Grpc.newServerBuilderForPort(GRPC_PORT, InsecureServerCredentials.create())
+                    val server = Grpc.newServerBuilderForPort(PORT, InsecureServerCredentials.create())
                         .addService(KalySessionService(robotSessionManager))
                         // The website checks every 15 seconds that kaly2 is still there
-                        .permitKeepAliveTime(GRPC_MIN_PING_SECONDS, TimeUnit.SECONDS)
+                        .permitKeepAliveTime(MIN_PING_SECONDS, TimeUnit.SECONDS)
                         .build()
                         .start()
                     println("Serving gRPC on port ${server.port}")

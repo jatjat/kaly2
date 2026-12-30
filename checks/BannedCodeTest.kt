@@ -17,10 +17,7 @@ class BannedCodeTest {
         Ban("code that handles the error, or at least prints it",
             Regex("""catch \([^)]*\) \{\s*\}""")),
         Ban("rotate() from General.kt, because leJOS's poses turn in degrees and ours are in radians",
-            Regex("""\.(arcUpdate|rotateUpdate|moveUpdate|relativeBearing|pointAt)\(|(?<!toRadians\([\w.]{0,40})\.angleTo\(""")),
-        Ban("send(), which wraps the message the way the website expects",
-            Regex("""toJson\((?!RTMsg|message)[^\n]*\)\)"""),
-            "core/src/main/kotlin/ca/joelathiessen/kaly2/core/server/KalyWebSocket.kt")
+            Regex("""\.(arcUpdate|rotateUpdate|moveUpdate|relativeBearing|pointAt)\(|(?<!toRadians\([\w.]{0,40})\.angleTo\("""))
     )
 
     private fun problems(path: String, text: String) = bans.filter { path.startsWith(it.folder) }.flatMap { ban ->
@@ -50,8 +47,6 @@ class BannedCodeTest {
             "val robotMoveAngle = start.angleTo(end.location)"
         )
         pastBugs.forEach { assertEquals(it, 1, problems(core, it).size) }
-        assertEquals(1, problems("core/src/main/kotlin/ca/joelathiessen/kaly2/core/server/KalyWebSocket.kt",
-            "connection.sendMessage(gson.toJson(successMsg))").size)
 
         val fine = listOf("val seed = Random().nextLong()", "StrictMath.sin(x)", "Random(seed)", "FloatMath.toRadians(start.angleTo(end.location))")
         fine.forEach { assertEquals(it, 0, problems(core, it).size) }
