@@ -47,6 +47,58 @@ java_library(
     srcs = glob(["src/main/java/ags/**/*.java"]),
 )
 
+# The Java code for the API in SessionService.proto
+genrule(
+    name = "session_service_java",
+    srcs = ["src/main/proto/SessionService.proto"],
+    outs = [
+        "session_messages.srcjar",
+        "session_service.srcjar",
+    ],
+    cmd = """
+        $(execpath :protoc) --plugin=protoc-gen-grpc-java=$(execpath :protoc_gen_grpc_java) \\
+            --java_out=lite:$(execpath session_messages.srcjar) \\
+            --grpc-java_out=lite:$(execpath session_service.srcjar) \\
+            --proto_path=core/src/main/proto SessionService.proto
+    """,
+    tools = [
+        ":protoc",
+        ":protoc_gen_grpc_java",
+    ],
+)
+
+alias(
+    name = "protoc",
+    actual = select({
+        "@bazel_tools//src/conditions:darwin_arm64": "@protoc_mac_arm64//file",
+        "@bazel_tools//src/conditions:darwin_x86_64": "@protoc_mac_x86_64//file",
+        "//conditions:default": "@protoc_linux_x86_64//file",
+    }),
+)
+
+alias(
+    name = "protoc_gen_grpc_java",
+    actual = select({
+        "@bazel_tools//src/conditions:darwin": "@protoc_gen_grpc_java_mac//file",
+        "//conditions:default": "@protoc_gen_grpc_java_linux_x86_64//file",
+    }),
+)
+
+java_library(
+    name = "session_service",
+    srcs = [":session_service_java"],
+    # Error Prone's checks are for code that people write
+    javacopts = ["-XepDisableAllChecks"],
+    visibility = ["//app/e2e:__pkg__"],
+    deps = [
+        "@maven//:com_google_guava_guava",
+        "@maven//:com_google_protobuf_protobuf_javalite",
+        "@maven//:io_grpc_grpc_api",
+        "@maven//:io_grpc_grpc_protobuf_lite",
+        "@maven//:io_grpc_grpc_stub",
+    ],
+)
+
 # Most of the packages use each other, so all of the Kotlin compiles as one library
 kt_jvm_library(
     name = "core",
@@ -59,15 +111,20 @@ kt_jvm_library(
     ],
     runtime_deps = [
         "@maven//:com_h2database_h2",
+        "@maven//:io_grpc_grpc_okhttp",
         "@maven//:mysql_mysql_connector_java",
     ],
     deps = [
         ":ev3classes",
         ":exposed",
         ":kdtree",
+        ":session_service",
         "@maven//:com_github_salomonbrys_kotson_kotson",
         "@maven//:com_google_code_gson_gson",
+        "@maven//:com_google_protobuf_protobuf_javalite",
         "@maven//:gov_nist_math_jama",
+        "@maven//:io_grpc_grpc_api",
+        "@maven//:io_grpc_grpc_stub",
         "@maven//:joda_time_joda_time",
         "@maven//:org_eclipse_jetty_jetty_continuation",
         "@maven//:org_eclipse_jetty_jetty_http",
@@ -127,7 +184,10 @@ oci_image(
         "-jar",
         "kaly2.jar",
     ],
-    exposed_ports = ["9000/tcp"],
+    exposed_ports = [
+        "9000/tcp",
+        "50051/tcp",
+    ],
     tars = [":server_layer"],
     workdir = "/app",
 )
@@ -156,9 +216,12 @@ TEST_DEPS = [
     ":ev3classes",
     ":exposed",
     ":kdtree",
+    ":session_service",
     ":test_util",
     "@maven//:com_google_code_gson_gson",
     "@maven//:gov_nist_math_jama",
+    "@maven//:io_grpc_grpc_api",
+    "@maven//:io_grpc_grpc_stub",
     "@maven//:junit_junit",
     "@maven//:org_eclipse_jetty_jetty_websocket",
     "@maven//:org_mockito_kotlin_mockito_kotlin",

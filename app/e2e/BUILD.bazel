@@ -40,7 +40,14 @@ kt_jvm_test(
     ],
     test_class = "ca.joelathiessen.kaly2.android.e2e.EmulatorTest",
     visibility = ["//app:__pkg__"],
-    deps = ["@maven//:junit_junit"],
+    runtime_deps = ["@maven//:io_grpc_grpc_okhttp"],
+    deps = [
+        "//core:session_service",
+        "@maven//:com_google_protobuf_protobuf_javalite",
+        "@maven//:io_grpc_grpc_api",
+        "@maven//:io_grpc_grpc_stub",
+        "@maven//:junit_junit",
+    ],
 )
 
 py_binary(

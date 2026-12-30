@@ -1,12 +1,20 @@
 package ca.joelathiessen.kaly2.android.e2e
 
+import ca.joelathiessen.kaly2.proto.SessionServiceGrpc
+import ca.joelathiessen.kaly2.proto.SubscribeNewRequest
+import io.grpc.Grpc
+import io.grpc.InsecureChannelCredentials
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
-/** Runs RobotAppTest on an emulator that's already on, then replays on this computer what the robot did. */
+/**
+ * Runs RobotAppTest on an emulator that's already on, replays on this computer what the robot did, then watches one
+ * of the phone's simulated robots from here.
+ */
 class EmulatorTest {
     private val APP = "ca.joelathiessen.kaly2.android"
     private val adb = System.getProperty("adb")
@@ -22,7 +30,7 @@ class EmulatorTest {
     }
 
     @Test
-    fun theAppFollowsTheRobotAndItsRunReplays() {
+    fun theAppFollowsTheRobotItsRunReplaysAndOthersCanWatch() {
         val robot = start(System.getProperty("robot"))
         try {
             val robotSays = robot.inputStream.bufferedReader()
@@ -47,5 +55,19 @@ class EmulatorTest {
         println("Replayed $replayed of $saved steps")
         // The app can be closed while it's saving its last step
         assertTrue(replay, saved.toInt() >= 20 && replayed.toInt() >= saved.toInt() - 1)
+
+        run(adb, "shell", "am", "start", "-W", "-n", "$APP/$APP.ui.main.MainActivity")
+        val port = run(adb, "forward", "tcp:0", "tcp:50051").trim().toInt()
+        val phone = Grpc.newChannelBuilderForAddress("localhost", port, InsecureChannelCredentials.create()).build()
+        try {
+            val steps = SessionServiceGrpc.newBlockingStub(phone).withWaitForReady().withDeadlineAfter(2, TimeUnit.MINUTES)
+                .subscribeNew(SubscribeNewRequest.getDefaultInstance())
+            val start = steps.next().iteration.truePose
+            var now = start
+            while (now == start) now = steps.next().iteration.truePose
+            println("The phone's robot drove from ${start.x}, ${start.y} to ${now.x}, ${now.y}")
+        } finally {
+            phone.shutdownNow()
+        }
     }
 }

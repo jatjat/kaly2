@@ -1,0 +1,103 @@
+syntax = "proto3";
+package ca.joelathiessen.kaly2.proto;
+option java_multiple_files = true;
+
+// kaly2's API. The website and kaly2ios have copies, so only make changes that old clients can ignore
+service SessionService {
+    // Starts a new robot, and sends every step it takes
+    rpc SubscribeNew (SubscribeNewRequest) returns (stream SubscribeResponse);
+    rpc SubscribeExisting (SubscribeExistingRequest) returns (stream SubscribeResponse);
+    rpc GetPastIterations (GetPastIterationsRequest) returns (GetPastIterationsResponse);
+    rpc ModifySlamSettings (ModifySlamSettingsRequest) returns (ModifySlamSettingsResponse);
+    rpc ModifySessionSettings (ModifySessionSettingsRequest) returns (ModifySessionSettingsResponse);
+    // Everything about one robot on one stream, for when several kaly2 servers run at once: separate
+    // calls can reach different servers, and only one of them has the robot
+    rpc Control (stream ControlRequest) returns (stream SubscribeResponse);
+}
+
+message SubscribeNewRequest {
+    int64 robotId = 1; // not used yet, every session gets a new robot
+    int64 mapId = 2; // not used yet
+}
+message SubscribeExistingRequest {
+    int64 robotSessionId = 1;
+    int64 minPrevIterationNo = 3; // not used yet
+}
+message SubscribeResponse {
+    int64 robotSessionId = 1;
+    Iteration iteration = 2;
+    string retryServer = 3;
+}
+message Iteration {
+    int64 iterationNo = 1;
+    int64 timestamp = 2;
+    Pose bestPose = 3;
+    Pose odoPose = 4;
+    Pose truePose = 5;
+    repeated Feature features = 6; // not sent yet
+    repeated Particle particles = 7;
+    SlamSettings slamSettings = 8; // not sent yet
+    SessionSettings sessionSettings = 9; // not sent yet
+}
+
+message Pose {
+    float x = 1;
+    float y = 2;
+    float heading = 3;
+}
+message SlamSettings {
+    int32 numParticles = 1;
+    float sensorDistVar = 2;
+    float sensorAngVar = 3;
+}
+message SessionSettings {
+    bool isRunning = 1;
+}
+message Feature {
+    float x = 1;
+    float y = 2;
+}
+message Particle {
+    float x = 1;
+    float y = 2;
+    float heading = 3;
+}
+
+message GetPastIterationsRequest {
+    int64 robotSessionId = 1;
+    int64 firstIterationNo = 2;
+    int64 uptoIterationNo = 3; // 0 means the latest
+}
+message GetPastIterationsResponse {
+    int64 robotSessionId = 1;
+    repeated Iteration iterations = 2; // the newest first
+    string retryServer = 3;
+}
+
+message ModifySessionSettingsRequest {
+    int64 robotSessionId = 1;
+    bool shouldRun = 2;
+}
+message ModifySessionSettingsResponse {
+    string retryServer = 1;
+}
+
+message ModifySlamSettingsRequest {
+    int64 robotSessionId = 1;
+    int32 numParticles = 2;
+    float sensorDistVar = 3;
+    float sensorAngVar = 4;
+}
+message ModifySlamSettingsResponse {
+    string retryServer = 1;
+}
+
+// The first request has to be subscribeNew. The others are about the robot it started, whatever
+// their robotSessionId says
+message ControlRequest {
+    oneof request {
+        SubscribeNewRequest subscribeNew = 1;
+        ModifySlamSettingsRequest modifySlamSettings = 2;
+        ModifySessionSettingsRequest modifySessionSettings = 3;
+    }
+}
