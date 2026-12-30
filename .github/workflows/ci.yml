@@ -403,9 +403,12 @@ jobs:
             fi
             website_image="$reg/website:$GITHUB_SHA"
           fi
+          # Cloud Run only tells the website that a page was closed over HTTP/2 or a WebSocket
+          if grep -q HTTP2 website/server/src/server.ts; then web=(--use-http2); http2=true
+          else web=(--no-use-http2); http2=false; fi
           # Session affinity sends a page's calls to the website's server that has its robot's stream
-          cr deploy website-preview --image "$website_image" --tag "$tag" --no-traffic --session-affinity --timeout 3600 \
-            --update-env-vars "WS_ADDR=${kaly2_url/https/wss}/api/ws/robot,KALY2_ADDR=$grpc_url"
+          cr deploy website-preview --image "$website_image" --tag "$tag" --no-traffic "${web[@]}" --session-affinity --timeout 3600 \
+            --update-env-vars "WS_ADDR=${kaly2_url/https/wss}/api/ws/robot,KALY2_ADDR=$grpc_url,HTTP2=$http2"
           url=$(host "$tag" website-preview)
           curl -fsS -o /dev/null -H "x-site-key: $SITE_KEY" "$url/"
           npm ci --prefix website --ignore-scripts
@@ -470,10 +473,13 @@ jobs:
             size=(--cpu 4 --memory 2Gi --max 10 --timeout 3600 --execution-environment gen2
               --add-volume name=db,type=ephemeral-disk,size=10Gi --add-volume-mount volume=db,mount-path=/root)
           else
+            # Cloud Run only tells the website that a page was closed over HTTP/2 or a WebSocket
+            if grep -q HTTP2 website/server/src/server.ts; then web=(--use-http2); http2=true
+            else web=(--no-use-http2); http2=false; fi
             # Streams last up to an hour, the longest that Cloud Run allows. Session affinity sends a
             # page's calls to the website's server that has its robot's stream
-            size=(--cpu 1 --timeout 3600 --session-affinity
-              --update-env-vars "KALY2_ADDR=https://grpc---kaly2-$PROJECT_NUMBER.us-central1.run.app")
+            size=(--cpu 1 --timeout 3600 --session-affinity "${web[@]}"
+              --update-env-vars "KALY2_ADDR=https://grpc---kaly2-$PROJECT_NUMBER.us-central1.run.app,HTTP2=$http2")
           fi
           cr() { gcloud run "$@" --project "$PROJECT" --region us-central1 --quiet; }
           before=$(cr services describe "$svc" --format=json | jq -r '.status.traffic[] | select(.percent == 100).revisionName')
