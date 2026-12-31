@@ -64,5 +64,6 @@ class RobotOnScreenTest {
             robot.switchOn()
             scenario.waitForPosition("its position after it's back on")
         }
+        robot.switchOff()
     }
 }
