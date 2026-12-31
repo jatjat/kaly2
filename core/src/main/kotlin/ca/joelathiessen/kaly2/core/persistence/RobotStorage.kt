@@ -183,67 +183,64 @@ class RobotStorage(
         val realPose = (results.subconcResults.pilotPoses as? SimPilotPoses)?.realPose
 
         return doIfNotReleased {
-            transaction {
-                itrStmt.setLong(1, sid)
-                itrStmt.setLong(2, results.numItrs)
-                itrStmt.setLong(3, results.timestamp)
+            itrStmt.setLong(1, sid)
+            itrStmt.setLong(2, results.numItrs)
+            itrStmt.setLong(3, results.timestamp)
 
-                val plan = results.subconcResults.plan
-                listOf(results.slamPose.x, results.slamPose.y, results.slamPose.heading,
-                        realPose?.x, realPose?.y, realPose?.heading,
-                        odoPose.x, odoPose.y, odoPose.heading,
-                        plan.angle, plan.distance).forEachIndexed { index, value ->
-                    itrStmt.setObject(4 + index, value?.toDouble(), Types.DOUBLE)
-                }
-
-                itrStmt.executeUpdate()
-                val rs = itrStmt.generatedKeys
-                rs.next()
-                val iteration = LongInsertable(rs.getLong(1))
-                connection.commit()
-
-                var idx = 0L
-                val mesValsToInsert = measurements.flatMap { mes ->
-                    val mesNum = LongInsertable(idx)
-                    val mesTime = LongInsertable(mes.time)
-                    val distance = FloatInsertable(mes.distance)
-                    val angle = FloatInsertable(mes.odoAngle)
-                    val guessedPoseX = FloatInsertable(mes.probPose.x)
-                    val guessedPoseY = FloatInsertable(mes.probPose.y)
-                    val guessedPoseHeading = FloatInsertable(mes.probPose.heading)
-                    val odoPoseX = FloatInsertable(mes.odoPose.x)
-                    val odoPoseY = FloatInsertable(mes.odoPose.y)
-                    val odoPoseHeading = FloatInsertable(mes.odoPose.heading)
-
-                    idx++
-
-                    arrayListOf(iteration, mesNum, mesTime, distance, angle,
-                            guessedPoseX, guessedPoseY, guessedPoseHeading, odoPoseX, odoPoseY, odoPoseHeading)
-                }
-                insertIntoTable(mesValsToInsert, measurementStatements)
-
-                val particleValsToInsert = results.particlePoses.flatMap { partPose ->
-                    val particlePoseX = FloatInsertable(partPose.x)
-                    val particlePoseY = FloatInsertable(partPose.y)
-                    val particlePoseHeading = FloatInsertable(partPose.heading)
-
-                    arrayListOf(iteration, particlePoseX, particlePoseY, particlePoseHeading)
-                }
-                insertIntoTable(particleValsToInsert, particleStatements)
-
-                val featureValsToInsert = results.features.flatMap { feat ->
-                    val featureSensorX = FloatInsertable(feat.sensorX)
-                    val featureSensorY = FloatInsertable(feat.sensorY)
-                    val featureSensorDist = FloatInsertable(feat.distance)
-                    val featureSensorAng = FloatInsertable(feat.angle)
-                    val featureSensorStdDev = FloatInsertable(feat.stdDev)
-
-                    arrayListOf(iteration, featureSensorX, featureSensorY, featureSensorDist, featureSensorAng, featureSensorStdDev)
-                }
-                insertIntoTable(featureValsToInsert, featureStatements)
-
-                jdbcConnection.commit()
+            val plan = results.subconcResults.plan
+            listOf(results.slamPose.x, results.slamPose.y, results.slamPose.heading,
+                    realPose?.x, realPose?.y, realPose?.heading,
+                    odoPose.x, odoPose.y, odoPose.heading,
+                    plan.angle, plan.distance).forEachIndexed { index, value ->
+                itrStmt.setObject(4 + index, value?.toDouble(), Types.DOUBLE)
             }
+
+            itrStmt.executeUpdate()
+            val rs = itrStmt.generatedKeys
+            rs.next()
+            val iteration = LongInsertable(rs.getLong(1))
+
+            var idx = 0L
+            val mesValsToInsert = measurements.flatMap { mes ->
+                val mesNum = LongInsertable(idx)
+                val mesTime = LongInsertable(mes.time)
+                val distance = FloatInsertable(mes.distance)
+                val angle = FloatInsertable(mes.odoAngle)
+                val guessedPoseX = FloatInsertable(mes.probPose.x)
+                val guessedPoseY = FloatInsertable(mes.probPose.y)
+                val guessedPoseHeading = FloatInsertable(mes.probPose.heading)
+                val odoPoseX = FloatInsertable(mes.odoPose.x)
+                val odoPoseY = FloatInsertable(mes.odoPose.y)
+                val odoPoseHeading = FloatInsertable(mes.odoPose.heading)
+
+                idx++
+
+                arrayListOf(iteration, mesNum, mesTime, distance, angle,
+                        guessedPoseX, guessedPoseY, guessedPoseHeading, odoPoseX, odoPoseY, odoPoseHeading)
+            }
+            insertIntoTable(mesValsToInsert, measurementStatements)
+
+            val particleValsToInsert = results.particlePoses.flatMap { partPose ->
+                val particlePoseX = FloatInsertable(partPose.x)
+                val particlePoseY = FloatInsertable(partPose.y)
+                val particlePoseHeading = FloatInsertable(partPose.heading)
+
+                arrayListOf(iteration, particlePoseX, particlePoseY, particlePoseHeading)
+            }
+            insertIntoTable(particleValsToInsert, particleStatements)
+
+            val featureValsToInsert = results.features.flatMap { feat ->
+                val featureSensorX = FloatInsertable(feat.sensorX)
+                val featureSensorY = FloatInsertable(feat.sensorY)
+                val featureSensorDist = FloatInsertable(feat.distance)
+                val featureSensorAng = FloatInsertable(feat.angle)
+                val featureSensorStdDev = FloatInsertable(feat.stdDev)
+
+                arrayListOf(iteration, featureSensorX, featureSensorY, featureSensorDist, featureSensorAng, featureSensorStdDev)
+            }
+            insertIntoTable(featureValsToInsert, featureStatements)
+
+            jdbcConnection.commit()
         }
     }
 
