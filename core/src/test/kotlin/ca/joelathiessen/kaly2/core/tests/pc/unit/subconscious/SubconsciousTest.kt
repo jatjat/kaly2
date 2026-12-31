@@ -1,6 +1,6 @@
 package ca.joelathiessen.kaly2.core.tests.pc.unit.subconscious
 
-import ca.joelathiessen.kaly2.core.Measurement
+import ca.joelathiessen.kaly2.core.measurement.Measurement
 import ca.joelathiessen.kaly2.core.subconscious.Subconscious
 import ca.joelathiessen.kaly2.core.subconscious.sensor.Kaly2PulsedLightLidarLiteV2
 import ca.joelathiessen.kaly2.core.subconscious.sensor.Spinner

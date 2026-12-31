@@ -1,0 +1,27 @@
+load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_library")
+load("//tools:kotlin.bzl", "kotlin_tests")
+
+kotlin_tests(
+    size = "small",
+    srcs = glob(["*Test.kt"], exclude = ["ItrActorThreadedHostTest.kt"]),
+    deps = [
+        ":sample",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util/itractor",
+    ],
+)
+
+kotlin_tests(
+    size = "medium",
+    srcs = ["ItrActorThreadedHostTest.kt"],
+    deps = [
+        ":sample",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util/itractor",
+    ],
+)
+
+kt_jvm_library(
+    name = "sample",
+    testonly = True,
+    srcs = ["ItrActorSampleImpl.kt"],
+    deps = ["//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util/itractor"],
+)

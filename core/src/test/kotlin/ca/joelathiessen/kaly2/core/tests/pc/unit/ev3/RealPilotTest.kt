@@ -1,11 +1,11 @@
-package ca.joelathiessen.kaly2.core.tests.pc.unit.server
+package ca.joelathiessen.kaly2.core.tests.pc.unit.ev3
 
 import ca.joelathiessen.kaly2.core.ev3.DistSensorComm
 import ca.joelathiessen.kaly2.core.ev3.RobotComm
 import ca.joelathiessen.kaly2.core.ev3.RobotInfo
 import ca.joelathiessen.kaly2.core.odometry.RobotPose
-import ca.joelathiessen.kaly2.core.server.RealPilot
-import ca.joelathiessen.kaly2.core.server.RealSensor
+import ca.joelathiessen.kaly2.core.ev3.RealPilot
+import ca.joelathiessen.kaly2.core.ev3.RealSensor
 import ca.joelathiessen.kaly2.core.subconscious.LocalPlan
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor

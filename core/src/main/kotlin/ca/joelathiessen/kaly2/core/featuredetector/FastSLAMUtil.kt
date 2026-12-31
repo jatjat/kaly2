@@ -1,6 +1,7 @@
-package ca.joelathiessen.util
+package ca.joelathiessen.kaly2.core.featuredetector
 
-import ca.joelathiessen.kaly2.core.featuredetector.Feature
+import ca.joelathiessen.util.FloatMath
+import ca.joelathiessen.util.FloatRandom
 
 fun getFeatureForPosition(
     robotX: Float,

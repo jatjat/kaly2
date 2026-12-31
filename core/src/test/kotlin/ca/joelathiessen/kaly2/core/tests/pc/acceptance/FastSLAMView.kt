@@ -6,7 +6,7 @@ import ca.joelathiessen.kaly2.core.slam.FastSLAM
 import ca.joelathiessen.kaly2.core.slam.FastUnbiasedResampler
 import ca.joelathiessen.util.FloatMath
 import ca.joelathiessen.util.FloatRandom
-import ca.joelathiessen.util.getFeatureForPosition
+import ca.joelathiessen.kaly2.core.featuredetector.getFeatureForPosition
 import java.awt.Color
 import java.awt.Graphics
 import java.util.ArrayList

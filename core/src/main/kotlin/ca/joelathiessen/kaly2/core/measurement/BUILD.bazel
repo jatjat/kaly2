@@ -1,0 +1,9 @@
+load("//tools:kotlin.bzl", "kotlin_library")
+
+kotlin_library(
+    name = "measurement",
+    deps = [
+        "//core:ev3classes",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util",
+    ],
+)

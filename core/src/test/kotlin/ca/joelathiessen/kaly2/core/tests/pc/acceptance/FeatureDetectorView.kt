@@ -1,6 +1,6 @@
 package ca.joelathiessen.kaly2.core.tests.pc.acceptance
 
-import ca.joelathiessen.kaly2.core.Measurement
+import ca.joelathiessen.kaly2.core.measurement.Measurement
 import ca.joelathiessen.kaly2.core.featuredetector.Feature
 import ca.joelathiessen.kaly2.core.featuredetector.SplitAndMerge
 import ca.joelathiessen.kaly2.core.featuredetector.SplitAndMergeFeature

@@ -1,0 +1,21 @@
+load("//tools:kotlin.bzl", "kotlin_tests")
+
+kotlin_tests(
+    size = "small",
+    srcs = glob(["*Test.kt"], exclude = ["SubconsciousTest.kt"]),
+    deps = [
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/measurement",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/odometry",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/subconscious",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util",
+    ],
+)
+
+kotlin_tests(
+    size = "medium",
+    srcs = ["SubconsciousTest.kt"],
+    deps = [
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/measurement",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/subconscious",
+    ],
+)

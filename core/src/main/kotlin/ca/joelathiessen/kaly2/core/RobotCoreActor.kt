@@ -7,7 +7,6 @@ import ca.joelathiessen.kaly2.core.planner.PlanToMsg
 import ca.joelathiessen.kaly2.core.planner.PlannerManeuversMsg
 import ca.joelathiessen.kaly2.core.planner.PlannerPathsMsg
 import ca.joelathiessen.kaly2.core.planner.ReqPlannerManeuvers
-import ca.joelathiessen.kaly2.core.server.SlamSettings
 import ca.joelathiessen.kaly2.core.subconscious.SlamPoseMsg
 import ca.joelathiessen.kaly2.core.subconscious.SubconscRsltsMsg
 import ca.joelathiessen.util.itractor.ItrActor

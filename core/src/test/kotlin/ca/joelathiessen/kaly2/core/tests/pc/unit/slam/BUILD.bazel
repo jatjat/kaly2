@@ -1,0 +1,15 @@
+load("//tools:kotlin.bzl", "kotlin_tests")
+
+kotlin_tests(
+    size = "small",
+    srcs = glob(["*Test.kt"]),
+    deps = [
+        "@maven//:gov_nist_math_jama",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/featuredetector",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/measurement",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/odometry",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/slam",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/slam/landmarks",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util",
+    ],
+)

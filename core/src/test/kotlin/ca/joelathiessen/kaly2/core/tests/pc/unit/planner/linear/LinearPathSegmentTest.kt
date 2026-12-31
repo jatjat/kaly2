@@ -1,4 +1,4 @@
-package ca.joelathiessen.kaly2.core.tests.pc.unit.subconscious
+package ca.joelathiessen.kaly2.core.tests.pc.unit.planner.linear
 
 import ca.joelathiessen.kaly2.core.planner.linear.LinearPathSegment
 import org.junit.Assert.assertEquals

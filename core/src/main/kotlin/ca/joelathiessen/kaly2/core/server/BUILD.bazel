@@ -1,0 +1,29 @@
+load("//tools:kotlin.bzl", "kotlin_library")
+
+kotlin_library(
+    name = "server",
+    runtime_deps = ["@maven//:io_grpc_grpc_okhttp"],
+    deps = [
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/ev3",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/featuredetector",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/map",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/odometry",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/persistence",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/planner",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/recording",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/server/messages",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/simulation",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/slam",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/subconscious",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util/image",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util/itractor",
+        "//core:ev3classes",
+        "//core:session_service",
+        "@maven//:com_google_protobuf_protobuf_javalite",
+        "@maven//:io_grpc_grpc_api",
+        "@maven//:io_grpc_grpc_stub",
+        "@maven//:joda_time_joda_time",
+    ],
+)

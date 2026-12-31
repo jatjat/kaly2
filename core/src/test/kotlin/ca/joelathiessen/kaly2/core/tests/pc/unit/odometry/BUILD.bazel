@@ -1,0 +1,9 @@
+load("//tools:kotlin.bzl", "kotlin_tests")
+
+kotlin_tests(
+    size = "small",
+    srcs = glob(["*Test.kt"]),
+    deps = [
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/odometry",
+    ],
+)
