@@ -45,6 +45,14 @@ To run the JUnit tests and check the code style with ktlint:
 ```
 bazel test //...
 ```
+Each test has a size. Small ones only use memory, medium ones may also use a database, threads and other programs on your computer, and large ones an emulator. To only run the small ones:
+```
+bazel test //... --test_size_filters=small
+```
+Each package has its own tests. To run one class of them:
+```
+bazel test //core/src/test/kotlin/ca/joelathiessen/kaly2/core/tests/pc/unit/planner:small --test_filter=LapGoalsTest
+```
 
 To fix the code style:
 ```

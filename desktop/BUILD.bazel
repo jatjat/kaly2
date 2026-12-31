@@ -28,6 +28,7 @@ java_binary(
 
 kt_jvm_test(
     name = "SettingsFormTest",
+    size = "small",
     srcs = ["src/test/kotlin/ca/joelathiessen/kaly2/desktop/SettingsFormTest.kt"],
     test_class = "ca.joelathiessen.kaly2.desktop.SettingsFormTest",
     deps = [
@@ -39,6 +40,7 @@ kt_jvm_test(
 
 kt_jvm_test(
     name = "MapViewTest",
+    size = "medium",
     srcs = ["src/test/kotlin/ca/joelathiessen/kaly2/desktop/MapViewTest.kt"],
     # On BuildBuddy, this test needs an image that has fonts: eclipse-temurin:25-jre-noble
     exec_properties = {

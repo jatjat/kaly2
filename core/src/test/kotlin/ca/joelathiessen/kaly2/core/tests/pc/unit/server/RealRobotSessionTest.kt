@@ -63,7 +63,7 @@ class RealRobotSessionTest {
             """{"steerAngle":0.0,"sensorAngle":0.0,"sensorSpinning":${linesSpinning-- > 0},"travelAngle":0.01,"travelSpeed":0.0}"""
         }
         val sensor = FakeBluetooth { "${50 + it % 7}.0" }
-        val server = KalyServer(null, robot, sensor, PersistentStorage.DbInitTypes.IN_MEMORY_DB)
+        val server = KalyServer(null, robot, sensor, PersistentStorage.DbInitTypes.IN_MEMORY_DB, minRealStepTime = 0)
 
         val session = server.inprocessAPI.getRobotSession(isReal = true)!!
         val steps = CountDownLatch(STEPS.toInt())

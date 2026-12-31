@@ -21,7 +21,8 @@ class KalyServer(
     private val dropTablesFirst: Boolean = true,
     // At most one simulated step per 25 ms (up to 40 a second, faster than the old demo's 30)
     // instead of one per 160 ms like the EV3's sensor, so the web demo moves smoothly
-    private val minSimStepTime: Long = DEFAULT_MIN_SIM_STEP_TIME
+    private val minSimStepTime: Long = DEFAULT_MIN_SIM_STEP_TIME,
+    private val minRealStepTime: Long = DEFAULT_MIN_REAL_STEP_TIME
 ) {
 
     val robotSessionManager: RobotSessionManager
@@ -34,6 +35,7 @@ class KalyServer(
 
     companion object {
         private const val DEFAULT_MIN_SIM_STEP_TIME = 25L
+        private const val DEFAULT_MIN_REAL_STEP_TIME = 160L
 
         @JvmStatic
         fun main(args: Array<String>) {
@@ -118,7 +120,6 @@ class KalyServer(
 
         val MAP_REMOVE_INVALID_OBS_INTERVAL = 10
 
-        val MIN_MES_TIME = 160L
         // The EV3's wait between sensor readings
         val SAMPLE_WAIT_TIME = 10L
 
@@ -134,7 +135,7 @@ class KalyServer(
                 MAX_ROT, DIST_TO_SPEED_CONV, DEFAULT_NUM_PARTICLES, DEFAULT_DIST_VARIANCE, DEFAULT_ANG_VARIANCE,
                 MAX_SENSOR_RANGE, LINE_THRESHOLD, CHECK_WITHIN_ANGLE, MAX_RATIO, LCL_PLN_ROT_STEP, LCL_PLN_DIST_STEP,
                 LCL_PLN_GRID_STEP, LCL_PLN_GRID_SIZE, OBS_SIZE, SEARCH_DIST, GBL_PTH_PLN_STEP_DIST, GBL_PTH_PLN_ITRS,
-                MAP_REMOVE_INVALID_OBS_INTERVAL, MIN_MES_TIME, SAMPLE_WAIT_TIME, persistentStorage,
+                MAP_REMOVE_INVALID_OBS_INTERVAL, minRealStepTime, SAMPLE_WAIT_TIME, persistentStorage,
                 robotConnectionCreator, sensorConnectionCreator)
     }
 }
