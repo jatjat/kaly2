@@ -7,5 +7,6 @@ kotlin_tests(
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/map",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/measurement",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/odometry",
+        "//core/src/test/kotlin/ca/joelathiessen/kaly2/core/tests/pc/unit/util:test_util",
     ],
 )

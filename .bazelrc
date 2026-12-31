@@ -9,6 +9,9 @@ common --javacopt=-Xlint:-options
 
 test --test_output=errors
 
+# An edit inside a Kotlin library only rebuilds what uses it if its interface changed, like for Java
+common --define=experimental_use_abi_jars=1
+
 # Every checkout and worktree of kaly2 shares these build outputs, up to 10 GB of them
 common --disk_cache=~/.cache/kaly2-bazel
 common --experimental_disk_cache_gc_max_size=10G
