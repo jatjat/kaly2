@@ -495,12 +495,17 @@ jobs:
         env:
           BRANCH: ${{ github.event.ref }}
         run: |
-          cr() { gcloud run "$@" --project "$PROJECT" --region us-central1 --quiet; }
+          # Fails if something else changes the previews at the same moment, like the same job for
+          # another deleted branch. So this tries 3 times, and not all of them at the same moment again
+          remove() {
+            for _ in 1 2 3; do
+              gcloud run services update-traffic "$1" --remove-tags "$2" --project "$PROJECT" --region us-central1 --quiet && return
+              sleep $((5 + RANDOM % 20))
+            done
+            return 1
+          }
           slug=$(printf %s "$BRANCH" | tr A-Z a-z | tr -c a-z0-9 - | cut -c1-28 | sed 's/-*$//')
-          if [ "$GITHUB_REPOSITORY" = jatjat/kaly2 ]; then
-            cr services update-traffic kaly2-preview --remove-tags "k-$slug" || true
-            cr services update-traffic website-preview --remove-tags "k-$slug" || true
-          else
-            cr services update-traffic website-preview --remove-tags "w-$slug" || true
-            cr services update-traffic kaly2-preview --remove-tags "w-$slug" || true
-          fi
+          tag=$([ "$GITHUB_REPOSITORY" = jatjat/kaly2 ] && echo "k-$slug" || echo "w-$slug")
+          failed=0
+          for service in kaly2-preview website-preview; do remove "$service" "$tag" || failed=1; done
+          exit $failed
