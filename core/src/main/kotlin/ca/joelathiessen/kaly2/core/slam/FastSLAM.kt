@@ -1,27 +1,44 @@
 package ca.joelathiessen.kaly2.core.slam
 
-import Jama.Matrix
+import ca.joelathiessen.kaly2.core.Measurement
 import ca.joelathiessen.kaly2.core.featuredetector.Feature
-import ca.joelathiessen.kaly2.core.odometry.CarModel
+import ca.joelathiessen.kaly2.core.odometry.MotionModel
 import ca.joelathiessen.kaly2.core.odometry.RobotPose
 import ca.joelathiessen.kaly2.core.slam.landmarks.Landmark
 import ca.joelathiessen.util.FloatMath
+import ca.joelathiessen.util.FloatRandom
+import ca.joelathiessen.util.Matrix2
+import ca.joelathiessen.util.Vector2
 import lejos.robotics.navigation.Pose
 import java.util.ArrayList
 import java.util.Random
 
+/**
+ * FastSLAM 2.0. The equation numbers in this file are those of its paper, by Montemerlo, Thrun, Koller and Wegbreit:
+ * http://robots.stanford.edu/papers/Montemerlo03a.pdf
+ */
 class FastSLAM(
     val startPose: RobotPose,
-    private val carMotionModel: CarModel,
-    private val dataAssoc: DataAssociator,
+    private val motionModel: MotionModel,
     private val partResamp: ParticleResampler,
     val defaultNumParticles: Int,
     val defaultDistVariance: Float,
     val defaultAngVariance: Float,
-    val identityVariance: Float
-
+    maxSensorRange: Float,
+    seed: Long = 0
 ) : Slam {
     private val ADD_REMOVE_SEED = 1L
+    private val MIN_VARIANCE = 1e-6f
+
+    private val SENSOR_MARGIN = 5f
+    private val LANDMARK_SEARCH_DIST = 2 * maxSensorRange
+
+    // Section 4.5. The paper gives no number.
+    private val MIN_MATCH_LIKELIHOOD = 0.01f
+
+    // Equation 22
+    private val SEEN_EVIDENCE = FloatMath.log(0.7f / 0.3f)
+    private val MISSED_EVIDENCE = FloatMath.log(0.4f / 0.6f)
 
     var numParticles = defaultNumParticles
         get() = particles.size
@@ -33,8 +50,9 @@ class FastSLAM(
     var angleVariance = defaultAngVariance
         private set
 
-    private var R = createR(distVariance, angleVariance, identityVariance)
+    private var R = createR(distVariance, angleVariance)
 
+    private val random = FloatRandom(seed)
     private var lastKnownPose = startPose
 
     private var particles = ArrayList<Particle>(defaultNumParticles)
@@ -46,15 +64,16 @@ class FastSLAM(
     }
 
     fun changeNumParticles(number: Int = defaultNumParticles) {
+        val random = Random(ADD_REMOVE_SEED)
         var remCnt = 0
         for (i in number..particles.size - 1) {
-            particles.removeAt(Random(ADD_REMOVE_SEED).nextInt(particles.size))
+            particles.removeAt(random.nextInt(particles.size))
             remCnt++
         }
         var addCnt = 0
         val newParticles = ArrayList<Particle>()
         for (i in particles.size..number - 1) {
-            newParticles += particles[Random(ADD_REMOVE_SEED).nextInt(particles.size)].copy()
+            newParticles += particles[random.nextInt(particles.size)].copy()
             addCnt++
         }
         particles.addAll(newParticles)
@@ -65,92 +84,171 @@ class FastSLAM(
 
     fun changeDistanceVariance(variance: Float = defaultDistVariance) {
         distVariance = variance
-        R = createR(distVariance, angleVariance, identityVariance)
+        R = createR(distVariance, angleVariance)
     }
 
     fun changeAngleVariance(variance: Float = defaultAngVariance) {
         angleVariance = variance
-        R = createR(distVariance, angleVariance, identityVariance)
+        R = createR(distVariance, angleVariance)
     }
 
-    private fun createR(distVar: Float, angVar: Float, identVar: Float): Matrix {
-        return Matrix(arrayOf(
-            doubleArrayOf(distVar.toDouble(), 0.0, 0.0),
-            doubleArrayOf(0.0, angVar.toDouble(), 0.0),
-            doubleArrayOf(0.0, 0.0, identVar.toDouble())
-        ))
-    }
+    private fun createR(distVar: Float, angVar: Float) =
+        Matrix2.diagonal(FloatMath.max(distVar, MIN_VARIANCE), FloatMath.max(angVar, MIN_VARIANCE))
 
     override fun resetTimeSteps() {
         throw UnsupportedOperationException()
     }
 
-    override fun addTimeStep(features: List<Feature>, robotPose: RobotPose) {
+    override fun addTimeStep(features: List<Feature>, robotPose: RobotPose, measurements: List<Measurement>) {
         val curPose = robotPose
-
-        particles.forEach { it.moveRandom(lastKnownPose, curPose, carMotionModel) }
-
         val newParticles = ArrayList<Particle>(particles.size)
+        val logWeights = ArrayList<Float>(particles.size)
+
+        val newLandmarkLikelihood = FloatMath.log(MIN_MATCH_LIKELIHOOD) + logLikelihood(Vector2(0f, 0f), R + R)
+
+        val sensorDistances = FloatArray(360)
+        measurements.forEach { sensorDistances[toDegrees(it.probAngle - it.probPose.heading)] = it.distance }
 
         for (particle in particles) {
-            val newParticle = Particle(Pose(particle.pose.x, particle.pose.y, particle.pose.heading), particle.weight, particle.landmarks)
-            val featuresToLandmarks: Map<Feature, Landmark?> = dataAssoc.associate(particle.pose, features, particle.landmarks)
+            val unseenLandmarks = particle.landmarks.getNearby(particle.pose.location, LANDMARK_SEARCH_DIST).toMutableList()
+            val featuresToLandmarks = LinkedHashMap<Feature, Landmark?>()
+            var logWeight = 0f
+
+            var noise = Vector2(0f, 0f)
+            var P = motionModel.noiseCovariance(lastKnownPose, curPose)
+
+            for (feat in features) {
+                val pose = motionModel.move(particle.pose, lastKnownPose, curPose, noise)
+                val poseJacobian = motionModel.makeJacobian(particle.pose, lastKnownPose, curPose, noise)
+
+                var bestLand: Landmark? = null
+                var bestLikelihood = newLandmarkLikelihood
+                var bestWeight = newLandmarkLikelihood
+                var bestNoise = noise
+                var bestP = P
+
+                for (land in unseenLandmarks) {
+                    val seen = Sighting(feat, land, pose)
+
+                    // Equation 12
+                    val Gs = Matrix2(0f, 0f, -1f, 0f) - (seen.G * poseJacobian)
+
+                    // Equation 19
+                    val weightCovar = (Gs * P * Gs.transpose()) + seen.Q
+
+                    // Equations 13 and 14
+                    val K = P * Gs.transpose() * weightCovar.inverse()
+                    val landNoise = noise + (K * seen.residual)
+                    val landP = (Matrix2.IDENTITY - (K * Gs)) * P
+
+                    // Equations 20 and 21
+                    val sampledPose = motionModel.move(particle.pose, lastKnownPose, curPose, sample(landNoise, landP))
+                    val sampled = Sighting(feat, land, sampledPose)
+                    val likelihood = logLikelihood(sampled.residual, sampled.Q)
+
+                    if (likelihood > bestLikelihood) {
+                        bestLand = land
+                        bestLikelihood = likelihood
+                        bestWeight = logLikelihood(seen.residual, weightCovar)
+                        bestNoise = landNoise
+                        bestP = landP
+                    }
+                }
+
+                featuresToLandmarks[feat] = bestLand
+                bestLand?.let { unseenLandmarks.remove(it) }
+
+                //Update particle's weight:
+                logWeight += bestWeight
+
+                noise = bestNoise
+                P = bestP
+            }
+
+            // Equation 9
+            val newPose = motionModel.move(particle.pose, lastKnownPose, curPose, sample(noise, P))
+            val newParticle = Particle(newPose, particle.weight, particle.landmarks)
 
             for ((feat, land) in featuresToLandmarks) {
-                val G = feat.makeJacobian()
-                val GPrime = G.transpose()
-
                 if (land != null) {
+                    val seen = Sighting(feat, land, newPose)
 
-                    //Using the distance and angle from the particle to the landmark...
-                    val deltaX = land.x - particle.pose.x
-                    val deltaY = land.y - particle.pose.y
-                    val particleDist = FloatMath.sqrt((deltaX * deltaX) + (deltaY * deltaY))
-                    val particleAngle = FloatMath.atan2(deltaY, deltaX)
+                    //Find the Kalman gain (equation 16):
+                    val K = land.covariance * seen.G.transpose() * seen.Q.inverse()
 
-                    //...and the distance and angle from the sensor to the feature, find the residual:
-                    val residual = Matrix(arrayOf(
-                        doubleArrayOf(feat.distance - particleDist.toDouble()),
-                        doubleArrayOf(Math.IEEEremainder(feat.angle - particleAngle.toDouble(), 2 * Math.PI)),
-                        doubleArrayOf(0.0)
-                    ))
+                    //Mix the ideal and real sensor measurements to update landmark's position (equation 17):
+                    val dPos = K * seen.residual
 
-                    //Find the Kalman gain:
-                    val E = land.covariance
-                    val Q = GPrime.times(E).times(G).plus(R)
-                    val K = E.times(G).times(Q.inverse())
+                    //Update the landmark's covariance (equation 18):
+                    val updatedCovar = (Matrix2.IDENTITY - (K * seen.G)) * land.covariance
 
-                    //Mix the ideal and real sensor measurements to update landmark's position:
-                    val dPos = K.times(residual)
-                    val updatedX = land.x + dPos[0, 0].toFloat()
-                    val updatedY = land.y + dPos[1, 0].toFloat()
-
-                    //Update the landmark's covariance:
-                    val I = Matrix.identity(K.rowDimension, K.columnDimension)
-                    val updatedCovar = I.minus(K.times(GPrime)).times(E)
-
-                    val updatedLand = Landmark(updatedX, updatedY, updatedCovar)
-
-                    //Update particle's weight:
-                    val firstPart = FloatMath.pow(Q.times(2 * Math.PI).norm2().toFloat(), -0.5f)
-                    val secondPart = FloatMath.exp((residual.transpose().times(-0.5)
-                        .times(Q.inverse()).times(residual))[0, 0].toFloat())
-                    newParticle.weight = newParticle.weight * firstPart * secondPart
-
+                    val updatedLand = Landmark(land.x + dPos.x, land.y + dPos.y, updatedCovar, land.evidence + SEEN_EVIDENCE)
                     newParticle.landmarks.markForUpdateOnCopy(updatedLand, land)
                 } else {
                     //we have a new landmark!
-                    val GInv = G.inverse()
-                    val variance = GInv.transpose().times(R).times(GInv)
-                    newParticle.landmarks.markForInsertOnCopy(Landmark(particle.pose, feat, variance))
+                    val angle = newPose.heading + feat.bearing
+                    val x = newPose.x + (FloatMath.cos(angle) * feat.distance)
+                    val y = newPose.y + (FloatMath.sin(angle) * feat.distance)
+                    val GInv = Sighting(feat, Landmark(x, y, Matrix2.ZERO), newPose).G.inverse()
+                    newParticle.landmarks.markForInsertOnCopy(Landmark(x, y, GInv * R * GInv.transpose(), SEEN_EVIDENCE))
                 }
             }
+
+            // Equation 22
+            for (land in unseenLandmarks) {
+                val deltaX = land.x - newPose.x
+                val deltaY = land.y - newPose.y
+                val direction = toDegrees(FloatMath.atan2(deltaY, deltaX) - newPose.heading)
+                if (sensorDistances[direction] > FloatMath.sqrt((deltaX * deltaX) + (deltaY * deltaY)) - SENSOR_MARGIN) {
+                    val evidence = land.evidence + MISSED_EVIDENCE
+                    if (evidence < 0) {
+                        newParticle.landmarks.markForDeleteOnCopy(land)
+                    } else {
+                        newParticle.landmarks.markForUpdateOnCopy(Landmark(land.x, land.y, land.covariance, evidence), land)
+                    }
+                }
+            }
+
             newParticles += newParticle
+            logWeights += logWeight
         }
+
+        val maxLogWeight = logWeights.maxOrNull()!!
+        newParticles.forEachIndexed { index, particle -> particle.weight = FloatMath.exp(logWeights[index] - maxLogWeight) }
 
         lastKnownPose = curPose
         particles = partResamp.resample(newParticles)
     }
+
+    private inner class Sighting(feat: Feature, land: Landmark, pose: Pose) {
+        //Using the distance and angle from the particle to the landmark...
+        private val deltaX = land.x - pose.x
+        private val deltaY = land.y - pose.y
+        private val distSq = (deltaX * deltaX) + (deltaY * deltaY)
+        private val particleDist = FloatMath.sqrt(distSq)
+        private val particleAngle = FloatMath.atan2(deltaY, deltaX) - pose.heading
+
+        //...and the distance and angle from the sensor to the feature, find the residual:
+        val residual = Vector2(feat.distance - particleDist, Math.IEEEremainder((feat.bearing - particleAngle).toDouble(), 2 * Math.PI).toFloat())
+
+        // Equation 11
+        val G = Matrix2(deltaX / particleDist, deltaY / particleDist, -deltaY / distSq, deltaX / distSq)
+
+        // Equation 15
+        val Q = (G * land.covariance * G.transpose()) + R
+    }
+
+    private fun logLikelihood(residual: Vector2, covariance: Matrix2) =
+        (-0.5f * (residual * (covariance.inverse() * residual))) - FloatMath.log(2 * FloatMath.PI) - (0.5f * FloatMath.log(covariance.determinant))
+
+    private fun sample(mean: Vector2, covariance: Matrix2): Vector2 {
+        val rootA = FloatMath.sqrt(FloatMath.max(covariance.a, 0f))
+        val rootC = if (rootA > 0) covariance.c / rootA else 0f
+        val rootD = FloatMath.sqrt(FloatMath.max(covariance.d - (rootC * rootC), 0f))
+        return mean + (Matrix2(rootA, 0f, rootC, rootD) * Vector2(random.nextGaussian(), random.nextGaussian()))
+    }
+
+    private fun toDegrees(angle: Float) = Math.floorMod(Math.round(Math.toDegrees(angle.toDouble())).toInt(), 360)
 
     override var particlePoses: List<Pose> = ArrayList()
         get() {

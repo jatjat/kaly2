@@ -43,6 +43,10 @@ class LandmarksTree() : AssociatableLandmarks {
         landmarksForDelete += oldLandmark
     }
 
+    fun markForDeleteOnCopy(landmark: Landmark) {
+        landmarksForDelete += landmark
+    }
+
     fun markForInsertOnCopy(landmark: Landmark) {
         landmarksForInsert += landmark
         list.add(landmark)
@@ -55,6 +59,19 @@ class LandmarksTree() : AssociatableLandmarks {
                 1, sqEucDistFunc).max
         }
         return nearest
+    }
+
+    fun getNearby(point: Point, maxDist: Float): List<Landmark> {
+        val nearby = ArrayList<Landmark>()
+        val nearest = kdTree.getNearestNeighborIterator(doubleArrayOf(point.x.toDouble(), point.y.toDouble()), kdTree.size(), sqEucDistFunc)
+        while (nearest.hasNext()) {
+            val landmark = nearest.next()
+            if (nearest.distance() > maxDist * maxDist) {
+                break
+            }
+            nearby += landmark
+        }
+        return nearby
     }
 
     fun getList(): List<Landmark> {

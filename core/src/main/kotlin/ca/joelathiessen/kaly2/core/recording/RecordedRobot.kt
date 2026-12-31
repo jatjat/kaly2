@@ -46,7 +46,7 @@ class RecordedRobot(
     override fun fetchSample(sample: FloatArray, offset: Int) {
         val measurement = step.measurements[fetched]
         sample[offset] = measurement.distance
-        sample[offset + 1] = measurement.probAngle
+        sample[offset + 1] = measurement.odoAngle
         fetched++
     }
 

@@ -4,6 +4,7 @@ import ca.joelathiessen.kaly2.core.featuredetector.Feature
 import ca.joelathiessen.kaly2.core.odometry.RobotPose
 import ca.joelathiessen.kaly2.core.slam.Particle
 import ca.joelathiessen.kaly2.core.slam.landmarks.Landmark
+import ca.joelathiessen.util.FloatMath
 
 class RTSlamInfoMsg(
     val sessionID: Long,
@@ -38,7 +39,7 @@ class RTLandmark(
     val y: Float,
     val stdDev: Float
 ) {
-    constructor(landmark: Landmark) : this(landmark.x, landmark.y, Math.sqrt(landmark.covariance.get(0, 0)).toFloat())
+    constructor(landmark: Landmark) : this(landmark.x, landmark.y, FloatMath.sqrt(landmark.covariance.a))
 }
 
 class RTParticle(

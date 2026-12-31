@@ -25,6 +25,7 @@ class SimSensor(
         val cosConst = FloatMath.cos(spinner.angle)
         var dist = 0.0f
         val robotPose = simPilot.poses.realPose
+        val odoHeading = simPilot.poses.odoPose.heading
 
         while (dist < maxSensorRange && cont) {
             val y = (robotPose.y + (sinConst * dist)).toInt()
@@ -36,9 +37,9 @@ class SimSensor(
                 if (next != null) {
                     sample[offset] = robotPose.distanceTo(next) + (random.nextGaussian() * sensorDistStdev)
 
-                    // assume angle is obtained using a reference frame set by a compass:
-                    sample[offset + 1] = (FloatMath.atan2(next.y - robotPose.y, next.x - robotPose.x) +
-                        (random.nextGaussian() * sensorAngStdev))
+                    // assume angle is obtained using a reference frame set by the odometry:
+                    val sensorAngle = FloatMath.atan2(next.y - robotPose.y, next.x - robotPose.x) - robotPose.heading
+                    sample[offset + 1] = odoHeading + sensorAngle + (random.nextGaussian() * sensorAngStdev)
                     cont = false
                 }
                 dist += DIST_INCR

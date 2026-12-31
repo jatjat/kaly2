@@ -201,7 +201,7 @@ class RobotStorage(
                     val mesNum = LongInsertable(idx)
                     val mesTime = LongInsertable(mes.time)
                     val distance = FloatInsertable(mes.distance)
-                    val angle = FloatInsertable(mes.probAngle)
+                    val angle = FloatInsertable(mes.odoAngle)
                     val guessedPoseX = FloatInsertable(mes.probPose.x)
                     val guessedPoseY = FloatInsertable(mes.probPose.y)
                     val guessedPoseHeading = FloatInsertable(mes.probPose.heading)
@@ -305,6 +305,7 @@ class RobotStorage(
                     .orderBy(MeasurementTable.mesNum)
                     .toList()
 
+                val itrOdoHeading = it[IterationTable.odoPoseHeading]
                 val measurements = foundNMeasurements.map {
                     val probPose = RobotPose(it[MeasurementTable.mesTime], 0f,
                         it[MeasurementTable.guessedPoseX], it[MeasurementTable.guessedPoseY],
@@ -314,7 +315,8 @@ class RobotStorage(
                         it[MeasurementTable.odoPoseHeading])
 
                     Measurement(it[MeasurementTable.distance], it[MeasurementTable.angle],
-                        probPose, odoPose, it[MeasurementTable.mesTime])
+                        probPose, odoPose, it[MeasurementTable.mesTime],
+                        it[MeasurementTable.angle] + (probPose.heading - itrOdoHeading))
                 }
                 val slamPose = RobotPose(it[IterationTable.itrTime], 0f, it[IterationTable.slamPoseX],
                     it[IterationTable.slamPoseY], it[IterationTable.slamPoseHeading])
@@ -392,6 +394,7 @@ class RobotStorage(
                         .orderBy(MeasurementTable.mesNum)
                         .toList()
 
+                val itrOdoHeading = it[IterationTable.odoPoseHeading]
                 val measurements = foundNMeasurements.map {
                     val probPose = RobotPose(it[MeasurementTable.mesTime], 0f,
                             it[MeasurementTable.guessedPoseX], it[MeasurementTable.guessedPoseY],
@@ -401,7 +404,8 @@ class RobotStorage(
                             it[MeasurementTable.odoPoseHeading])
 
                     Measurement(it[MeasurementTable.distance], it[MeasurementTable.angle],
-                            probPose, odoPose, it[MeasurementTable.mesTime])
+                            probPose, odoPose, it[MeasurementTable.mesTime],
+                        it[MeasurementTable.angle] + (probPose.heading - itrOdoHeading))
                 }
                 val slamPose = RobotPose(it[IterationTable.itrTime], 0f, it[IterationTable.slamPoseX],
                         it[IterationTable.slamPoseY], it[IterationTable.slamPoseHeading])

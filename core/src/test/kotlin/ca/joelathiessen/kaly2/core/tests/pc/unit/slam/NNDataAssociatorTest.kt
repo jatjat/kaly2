@@ -1,11 +1,11 @@
 package ca.joelathiessen.kaly2.core.tests.pc.unit.slam
 
-import Jama.Matrix
 import ca.joelathiessen.kaly2.core.featuredetector.Feature
 import ca.joelathiessen.kaly2.core.slam.NNDataAssociator
 import ca.joelathiessen.kaly2.core.slam.landmarks.Landmark
 import ca.joelathiessen.kaly2.core.slam.landmarks.LandmarksTree
 import ca.joelathiessen.util.FloatMath
+import ca.joelathiessen.util.Matrix2
 import lejos.robotics.navigation.Pose
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -39,7 +39,7 @@ class NNDataAssociatorTest() {
         for (index in 0..10) {
             val indexFloat = index.toFloat()
             features.add(makeFeatFromXY(pose, indexFloat, indexFloat))
-            landmarks.markForInsertOnCopy(Landmark(indexFloat, indexFloat, Matrix(0, 0)))
+            landmarks.markForInsertOnCopy(Landmark(indexFloat, indexFloat, Matrix2.ZERO))
         }
         val landmarksMade = landmarks.copy()
         val featuresToLandmarks = assoc.associate(pose, features, landmarksMade)

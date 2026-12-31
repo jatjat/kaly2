@@ -93,7 +93,6 @@ class KalyServer(
         val DEFAULT_NUM_PARTICLES = 20
         val DEFAULT_DIST_VARIANCE = 1.0f
         val DEFAULT_ANG_VARIANCE = 0.01f
-        val IDENTITY_VARIANCE = 0.2f
 
         val ODO_ANG_STD_DEV = 0.01f
         val ODO_DIST_STD_DEV = 0.01f
@@ -106,8 +105,6 @@ class KalyServer(
         val MAX_SPEED = 20f
 
         val MIN_WIDTH = 400.0f
-
-        val NN_ASSOC_THRESHOLD = 10.0f
 
         val OBS_SIZE = 2f
         val SEARCH_DIST = MIN_WIDTH
@@ -155,10 +152,10 @@ class KalyServer(
         val persistentStorage = PersistentStorage(uniqueServerName, dbInit = dbInit, dropTablesFirst = dropTablesFirst)
         return SimRobotSessionFactory(ODO_ANG_STD_DEV, ODO_DIST_STD_DEV, STEP_DIST,
                 MAX_ROT, MAX_SPEED, SENSOR_START_ANG, SENSOR_END_ANG, SENSOR_ANG_INCR, DEFAULT_NUM_PARTICLES, DEFAULT_DIST_VARIANCE,
-                DEFAULT_ANG_VARIANCE, IDENTITY_VARIANCE, image, MAX_SENSOR_RANGE, SENSOR_DIST_STDEV,
+                DEFAULT_ANG_VARIANCE, image, MAX_SENSOR_RANGE, SENSOR_DIST_STDEV,
                 SENSOR_ANG_STDEV, LINE_THRESHOLD, CHECK_WITHIN_ANGLE, MAX_RATIO, LCL_PLN_ROT_STEP, LCL_PLN_DIST_STEP,
                 LCL_PLN_GRID_STEP, LCL_PLN_GRID_SIZE, OBS_SIZE, SEARCH_DIST, GBL_PTH_PLN_CELL_SIZE,
-                MAP_REMOVE_INVALID_OBS_INTERVAL, minSimStepTime, SAMPLE_WAIT_TIME, NN_ASSOC_THRESHOLD, persistentStorage,
+                MAP_REMOVE_INVALID_OBS_INTERVAL, minSimStepTime, SAMPLE_WAIT_TIME, persistentStorage,
                 LAP_POINTS, LAP_REACHED_DIST, PATH_LOOKAHEAD, START_POSE, seed)
     }
 
@@ -180,11 +177,8 @@ class KalyServer(
         val DEFAULT_NUM_PARTICLES = 20
         val DEFAULT_DIST_VARIANCE = 1.0f
         val DEFAULT_ANG_VARIANCE = 0.01f
-        val IDENTITY_VARIANCE = 0.2f
 
         val MIN_WIDTH = 400.0f
-
-        val NN_ASSOC_THRESHOLD = 10.0f
 
         val OBS_SIZE = 2f
         val SEARCH_DIST = MIN_WIDTH
@@ -212,9 +206,9 @@ class KalyServer(
         val persistentStorage = PersistentStorage(uniqueServerName, dbInit = dbInit, dropTablesFirst = dropTablesFirst)
         return RealRobotSessionFactory(WHEEL_RADIUS, WHEEL_BASE, MAX_DRIVE_ANGLE, MAX_SPEED_RADS_PER_SECOND, ROBOT_SIZE,
                 MAX_ROT, DIST_TO_SPEED_CONV, DEFAULT_NUM_PARTICLES, DEFAULT_DIST_VARIANCE, DEFAULT_ANG_VARIANCE,
-                IDENTITY_VARIANCE, LINE_THRESHOLD, CHECK_WITHIN_ANGLE, MAX_RATIO, LCL_PLN_ROT_STEP, LCL_PLN_DIST_STEP,
+                MAX_SENSOR_RANGE, LINE_THRESHOLD, CHECK_WITHIN_ANGLE, MAX_RATIO, LCL_PLN_ROT_STEP, LCL_PLN_DIST_STEP,
                 LCL_PLN_GRID_STEP, LCL_PLN_GRID_SIZE, OBS_SIZE, SEARCH_DIST, GBL_PTH_PLN_STEP_DIST, GBL_PTH_PLN_ITRS,
-                MAP_REMOVE_INVALID_OBS_INTERVAL, MIN_MES_TIME, SAMPLE_WAIT_TIME, NN_ASSOC_THRESHOLD, persistentStorage,
+                MAP_REMOVE_INVALID_OBS_INTERVAL, MIN_MES_TIME, SAMPLE_WAIT_TIME, persistentStorage,
                 robotConnectionCreator, sensorConnectionCreator)
     }
 }

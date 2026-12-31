@@ -91,15 +91,19 @@ class RobotStorageTest {
             globalPlannerPaths.add(LinearPathSegment(i * 0.1f, i * 0.2f, null, i * 0.3f))
         }
 
+        val odoPose = RobotPose(0L, 0.5f, 1.5f, 2.5f, 3.5f)
+
         val measurements = ArrayList<Measurement>()
         for (i in 0 until 25) {
             val mesSlamPose = RobotPose(i.toLong(), i * 0.15f, i * 0.25f, i * 0.35f, i * 0.45f)
             val mesOdoPose = RobotPose(i.toLong(), i * 0.12f, i * 0.22f, i * 0.32f, i * 0.42f)
-            measurements.add(Measurement(i * 0.1f, i * 0.2f, mesSlamPose, mesOdoPose, i.toLong()))
+            // The odometry thinks that the robot faces another way than SLAM does
+            val headingFix = mesSlamPose.heading - odoPose.heading
+            val odoAngle = (i * 0.2f) - headingFix
+            measurements.add(Measurement(i * 0.1f, odoAngle, mesSlamPose, mesOdoPose, i.toLong(), odoAngle + headingFix))
         }
 
         val realPos = RobotPose(0L, 0f, 1f, 2f, 3f)
-        val odoPose = RobotPose(0L, 0.5f, 1.5f, 2.5f, 3.5f)
 
         val pilotPoses = SimPilotPoses(realPos, odoPose)
 
@@ -145,7 +149,8 @@ class RobotStorageTest {
             assertEquals(mes.deltaX, measurements[idx].deltaX, DELTA)
             assertEquals(mes.deltaY, measurements[idx].deltaY, DELTA)
             assertEquals(mes.distance, measurements[idx].distance, DELTA)
-            assertEquals(mes.probAngle, measurements[idx].probAngle, DELTA)
+            assertEquals("replays need exactly the same angle", measurements[idx].odoAngle, mes.odoAngle)
+            assertEquals("replays need exactly the same angle", measurements[idx].probAngle, mes.probAngle)
             assertEquals(mes.time, measurements[idx].time)
 
             assertEquals(mes.probPose.x, measurements[idx].probPose.x, DELTA)

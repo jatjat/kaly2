@@ -1,6 +1,5 @@
 package ca.joelathiessen.kaly2.core.featuredetector
 
-import Jama.Matrix
 import ca.joelathiessen.util.FloatMath
 
 open class Feature(
@@ -10,21 +9,11 @@ open class Feature(
     val angle: Float,
     val deltaX: Float = FloatMath.cos(angle) * distance,
     val deltaY: Float = FloatMath.sin(angle) * distance,
-    val stdDev: Float
+    val stdDev: Float,
+    sensorHeading: Float = 0f
 ) {
+    val bearing = angle - sensorHeading
 
     val x = deltaX + sensorX
     val y = deltaY + sensorY
-
-    fun makeJacobian(): Matrix {
-        val distanceAbs = FloatMath.abs(distance)
-        val distSq = distanceAbs * distanceAbs
-        val deltaX = x - sensorX
-        val deltaY = y - sensorY
-        return Matrix(arrayOf(
-            doubleArrayOf((deltaX / distanceAbs).toDouble(), -1.0 * deltaY / distSq, 0.0),
-            doubleArrayOf((deltaY / distanceAbs).toDouble(), (deltaX / distSq).toDouble(), 0.0),
-            doubleArrayOf(0.0, 0.0, 1.0)
-        ))
-    }
 }

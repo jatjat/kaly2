@@ -21,7 +21,6 @@ import ca.joelathiessen.kaly2.core.recording.Replayer
 import ca.joelathiessen.kaly2.core.server.SlamSettings
 import ca.joelathiessen.kaly2.core.slam.FastSLAM
 import ca.joelathiessen.kaly2.core.slam.FastUnbiasedResampler
-import ca.joelathiessen.kaly2.core.slam.NNDataAssociator
 import ca.joelathiessen.kaly2.core.subconscious.LocalPlanner
 import ca.joelathiessen.kaly2.core.subconscious.RobotPilot
 import ca.joelathiessen.kaly2.core.subconscious.SimulatedPilot
@@ -70,7 +69,7 @@ class ReplayerTest {
         makeChannel: (String) -> Channel
     ): RobotActors<Channel> {
         val localPlanner = LocalPlanner(0f, 0.017f, 1f, 5f, 1000f, 2f)
-        val slam = FastSLAM(start, CarModel(seed), NNDataAssociator(10f), FastUnbiasedResampler(seed), 20, 1f, 0.01f, 0.2f)
+        val slam = FastSLAM(start, CarModel(), FastUnbiasedResampler(seed), 20, 1f, 0.01f, 500f, seed)
         val planner = GlobalPathPlanner(LinearPathSegmentRootFactory(), MapTree(), 2f, 400f, 20f, start, start, 20, seed)
         return RobotActors(
             SubconsciousActed(pilot, AccurateSlamOdometry(start), localPlanner, sensor, spinner, ArrayList(), 0, 0),
