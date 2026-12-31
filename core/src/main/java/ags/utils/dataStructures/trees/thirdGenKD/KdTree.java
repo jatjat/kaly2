@@ -4,6 +4,8 @@ import ags.utils.dataStructures.BinaryHeap;
 import ags.utils.dataStructures.MaxHeap;
 import ags.utils.dataStructures.MinHeap;
 
+import java.util.Collection;
+
 /**
  *
  */
@@ -37,6 +39,16 @@ public class KdTree<T> extends KdNode<T> {
 
     public NearestNeighborIterator<T> getNearestNeighborIterator(double[] searchPoint, int maxPointsReturned, DistanceFunction distanceFunction) {
         return new NearestNeighborIterator<T>(this, searchPoint, maxPointsReturned, distanceFunction);
+    }
+
+    /**
+     * Adds the values within a squared distance to a collection
+     * @return the nearest of the other values, or null if there are none
+     */
+    public T addCloser(double[] searchPoint, double sqDistance, Collection<? super T> closer) {
+        Nearest<T> nextNearest = new Nearest<T>();
+        addCloser(searchPoint, sqDistance, closer, nextNearest);
+        return nextNearest.value;
     }
 
     public MaxHeap<T> findNearestNeighbors(double[] searchPoint, int maxPointsReturned, DistanceFunction distanceFunction) {
