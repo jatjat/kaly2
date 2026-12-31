@@ -23,7 +23,8 @@ class FastUnbiasedResampler(seed: Long = 0) : ParticleResampler {
         for (m in 1..numOldParticles) {
             val maxWeight = randomNum + (m - 1.0f) * FloatMath.pow(1.0f * numOldParticles, -1.0f)
 
-            while (currWeight < maxWeight) {
+            // Rounding can make the weights add up to just under 1, so stop at the last particle
+            while (currWeight < maxWeight && count < numOldParticles) {
                 count++
                 currWeight += oldParticles[count - 1].weight
             }
