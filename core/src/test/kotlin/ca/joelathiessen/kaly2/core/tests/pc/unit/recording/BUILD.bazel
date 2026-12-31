@@ -2,6 +2,7 @@ load("//tools:kotlin.bzl", "kotlin_tests")
 
 kotlin_tests(
     size = "medium",
+    shard_count = 2,
     srcs = glob(["*Test.kt"]),
     deps = [
         "@maven//:joda_time_joda_time",

@@ -104,6 +104,7 @@ kt_android_library(
 # One class: bazel test //app:tests --test_filter=MainActivityTest
 kt_android_local_test(
     name = "tests",
+    size = "medium",
     custom_package = "ca.joelathiessen.kaly2.android",
     data = [
         ":robolectric_properties",
