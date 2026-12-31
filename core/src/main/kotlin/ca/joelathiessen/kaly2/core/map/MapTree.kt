@@ -23,6 +23,14 @@ class MapTree() : ReadableMap {
             sqEucDistFunc)
     }
 
+    /**
+     * Adds the obstacles closer than a distance to a collection
+     * @return the nearest of the other obstacles
+     */
+    fun addCloser(x: Float, y: Float, dist: Float, closer: MutableCollection<Point>): Point? {
+        return kdTree.addCloser(doubleArrayOf(x.toDouble(), y.toDouble()), dist.toDouble() * dist, closer)
+    }
+
     fun addAsCopy(point: Point): MapTree {
         return MapTree(kdTree.addPointAsCopy(doubleArrayOf(point.x.toDouble(), point.y.toDouble()), point))
     }

@@ -38,7 +38,7 @@ class GlobalMap(private val stepDist: Float, private val obsSize: Float, private
         var newObsSize = 0
         // The map should have no obstacles between the sensor and the detected obstacle:
         newObstacles.forEach {
-            shouldRemove.addAll(getObstaclesUpToMes(improvedPose, it, obstacleTree))
+            addObstaclesUpToMes(improvedPose, it, obstacleTree, shouldRemove)
             newObsSize++
         }
 
@@ -69,10 +69,7 @@ class GlobalMap(private val stepDist: Float, private val obsSize: Float, private
         numCalled++
     }
 
-    private fun getObstaclesUpToMes(improvedPose: RobotPose, mesObs: Point, obstacles: MapTree):
-        HashSet<Point> {
-        val obstaclesUpToMes = HashSet<Point>()
-
+    private fun addObstaclesUpToMes(improvedPose: RobotPose, mesObs: Point, obstacles: MapTree, obstaclesUpToMes: HashSet<Point>) {
         val spanDeltaX = mesObs.x - improvedPose.x
         val spanDeltaY = mesObs.y - improvedPose.y
         val spanDist = distance(mesObs.x, improvedPose.x, mesObs.y, improvedPose.y)
@@ -84,24 +81,10 @@ class GlobalMap(private val stepDist: Float, private val obsSize: Float, private
             val curX = improvedPose.x + (t * spanDeltaX)
             val curY = improvedPose.y + (t * spanDeltaY)
 
-            val nextObstacles = obstacles.getNearestObstacles(curX, curY)
-            var maxDist = 0f
-            var shouldCont = true
-            while (nextObstacles.hasNext() && shouldCont) {
-                val nextObs = nextObstacles.next()
-                val distToObs = distance(nextObs.x, curX, nextObs.y, curY)
-                if (distToObs < obsSize) {
-                    obstaclesUpToMes.add(nextObs)
-                } else {
-                    shouldCont = false
-                }
-                if (distToObs > maxDist) {
-                    maxDist = distToObs
-                }
-            }
+            val nextObs = obstacles.addCloser(curX, curY, obsSize, obstaclesUpToMes)
+            val maxDist = if (nextObs != null) distance(nextObs.x, curX, nextObs.y, curY) else 0f
 
             t += Math.max(stepT, maxDist / spanDist)
         }
-        return obstaclesUpToMes
     }
 }

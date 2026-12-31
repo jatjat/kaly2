@@ -1,6 +1,7 @@
 package ags.utils.dataStructures.trees.thirdGenKD;
 
 import java.util.Arrays;
+import java.util.Collection;
 
 /**
  *
@@ -133,6 +134,50 @@ class KdNode<T> {
 
         addChildToParent(newCursor, parentCursor);
         newCursor.removeLeafPoint(point, value);
+    }
+
+    /* -------- Search without sorting -------- */
+    protected static class Nearest<T> {
+        double distance = Double.POSITIVE_INFINITY;
+        T value;
+    }
+
+    @SuppressWarnings("unchecked")
+    protected void addCloser(double[] searchPoint, double sqDistance, Collection<? super T> closer, Nearest<T> nextNearest) {
+        if (isLeaf()) {
+            for (int i = 0; i < size; i++) {
+                double distance = 0;
+                for (int d = 0; d < dimensions; d++) {
+                    double diff = points[i][d] - searchPoint[d];
+                    distance += diff * diff;
+                }
+                if (distance < sqDistance) {
+                    closer.add((T) data[i]);
+                } else if (distance < nextNearest.distance) {
+                    nextNearest.distance = distance;
+                    nextNearest.value = (T) data[i];
+                }
+            }
+        } else {
+            boolean goRight = searchPoint[splitDimension] > splitValue;
+            KdNode<T> near = goRight ? right : left;
+            KdNode<T> far = goRight ? left : right;
+            if (near.size > 0 && near.distanceToBounds(searchPoint) < nextNearest.distance) {
+                near.addCloser(searchPoint, sqDistance, closer, nextNearest);
+            }
+            if (far.size > 0 && far.distanceToBounds(searchPoint) < nextNearest.distance) {
+                far.addCloser(searchPoint, sqDistance, closer, nextNearest);
+            }
+        }
+    }
+
+    private double distanceToBounds(double[] searchPoint) {
+        double distance = 0;
+        for (int d = 0; d < dimensions; d++) {
+            double diff = Math.max(0, Math.max(minBound[d] - searchPoint[d], searchPoint[d] - maxBound[d]));
+            distance += diff * diff;
+        }
+        return distance;
     }
 
     /* -------- INTERNAL OPERATIONS -------- */
