@@ -4,7 +4,6 @@ import ca.joelathiessen.kaly2.core.odometry.CarModel
 import ca.joelathiessen.kaly2.core.odometry.RobotPose
 import ca.joelathiessen.kaly2.core.slam.FastSLAM
 import ca.joelathiessen.kaly2.core.slam.FastUnbiasedResampler
-import ca.joelathiessen.kaly2.core.slam.NNDataAssociator
 import ca.joelathiessen.util.FloatMath
 import ca.joelathiessen.util.FloatRandom
 import ca.joelathiessen.util.getFeatureForPosition
@@ -37,13 +36,11 @@ class FastSLAMView : JPanel() {
     val DEFAULT_NUM_PARTICLES = 20
     val DEFAULT_DIST_VARIANCE = 1.0f
     val DEFAULT_ANG_VARIANCE = 0.01f
-    val IDENTITY_VARIANCE = 0.2f
 
     val SENSOR_STD_DEV = 0.1f
 
     val startPos = RobotPose(0, 0f, MIN_WIDTH / 2f, MIN_WIDTH / 2f, 0f)
     val motionModel = CarModel()
-    val dataAssoc = NNDataAssociator()
     val partResamp = FastUnbiasedResampler()
     var realPos: RobotPose = startPos
     val random = FloatRandom(1)
@@ -55,8 +52,8 @@ class FastSLAMView : JPanel() {
     val realObjectLocs = ArrayList<xyPnt>()
     val odoLocs = ArrayList<RobotPose>()
 
-    var slam = FastSLAM(startPos, motionModel, dataAssoc, partResamp, DEFAULT_NUM_PARTICLES, DEFAULT_DIST_VARIANCE,
-            DEFAULT_ANG_VARIANCE, IDENTITY_VARIANCE)
+    var slam = FastSLAM(startPos, motionModel, partResamp, DEFAULT_NUM_PARTICLES, DEFAULT_DIST_VARIANCE,
+            DEFAULT_ANG_VARIANCE, MIN_WIDTH.toFloat())
 
     var x = MIN_WIDTH / 2
     var y = MIN_WIDTH / 2

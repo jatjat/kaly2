@@ -23,7 +23,6 @@ import ca.joelathiessen.kaly2.core.recording.ReplayedChannel
 import ca.joelathiessen.kaly2.core.recording.Replayer
 import ca.joelathiessen.kaly2.core.slam.FastSLAM
 import ca.joelathiessen.kaly2.core.slam.FastUnbiasedResampler
-import ca.joelathiessen.kaly2.core.slam.NNDataAssociator
 import ca.joelathiessen.kaly2.core.subconscious.LocalPlan
 import ca.joelathiessen.kaly2.core.subconscious.LocalPlanner
 import ca.joelathiessen.kaly2.core.subconscious.PilotPoses
@@ -49,7 +48,7 @@ class RealRobotSessionFactory(
     private val defaultNumParticles: Int,
     private val defaultDistVariance: Float,
     private val defaultAngVariance: Float,
-    private val defaultIdentityVariance: Float,
+    private val maxSensorRange: Float,
     private val lineThreshold: Float,
     private val checkWithinAngle: Float,
     private val maxRatio: Float,
@@ -64,7 +63,6 @@ class RealRobotSessionFactory(
     private val mapRemoveInvalidObsInterval: Int,
     private val minSubcMeasTime: Long,
     private val sampleWaitTime: Long,
-    private val nnAsocThreshold: Float,
     private val persistentStorage: PersistentStorage,
     private val robotSerialCreator: SerialConnectionCreator,
     private val sensorSerialCreator: SerialConnectionCreator
@@ -129,8 +127,8 @@ class RealRobotSessionFactory(
         private val seeds = Random(seed)
 
         val featureDetector = SplitAndMerge(lineThreshold, checkWithinAngle, maxRatio)
-        val slam = FastSLAM(startPose, CarModel(seeds.nextLong()), NNDataAssociator(nnAsocThreshold),
-                FastUnbiasedResampler(seeds.nextLong()), defaultNumParticles, defaultDistVariance, defaultAngVariance, defaultIdentityVariance)
+        val slam = FastSLAM(startPose, CarModel(), FastUnbiasedResampler(seeds.nextLong()),
+                defaultNumParticles, defaultDistVariance, defaultAngVariance, maxSensorRange, seeds.nextLong())
         val localPlanner = LocalPlanner(robotSize, localPlannerRotStep, localPlannerDistStep, localPlannerGridStep,
                 localPlannerGridSize, obstacleSize)
         val globalPathPlanner = GlobalPathPlanner(LinearPathSegmentRootFactory(), MapTree(), obstacleSize, globalPlannerSearchDist,

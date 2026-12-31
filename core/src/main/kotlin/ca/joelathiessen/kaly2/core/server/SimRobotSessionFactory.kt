@@ -11,7 +11,6 @@ import ca.joelathiessen.kaly2.core.persistence.PersistentStorage
 import ca.joelathiessen.kaly2.core.planner.AStarPathPlanner
 import ca.joelathiessen.kaly2.core.slam.FastSLAM
 import ca.joelathiessen.kaly2.core.slam.FastUnbiasedResampler
-import ca.joelathiessen.kaly2.core.slam.NNDataAssociator
 import ca.joelathiessen.kaly2.core.subconscious.LocalPlanner
 import ca.joelathiessen.kaly2.core.subconscious.SimulatedPilot
 import ca.joelathiessen.kaly2.core.subconscious.sensor.SimSensor
@@ -38,7 +37,6 @@ class SimRobotSessionFactory(
     private val defaultNumParticles: Int,
     private val defaultDistVariance: Float,
     private val defaultAngVariance: Float,
-    private val defaultIdentiryVariance: Float,
     private val mapImage: AndroidJVMImage,
     private val maxSensorRange: Float,
     private val sensorDistStdDev: Float,
@@ -56,7 +54,6 @@ class SimRobotSessionFactory(
     private val mapRemoveInvalidObsInterval: Int,
     private val minSubcMeasTime: Long,
     private val sampleWaitTime: Long,
-    private val nnAsocThreshold: Float,
     private val persistentStorage: PersistentStorage,
     private val lapPoints: List<RobotPose>,
     private val lapReachedDist: Float,
@@ -101,12 +98,12 @@ class SimRobotSessionFactory(
 
             val featureDetector = SplitAndMerge(lineThreshold, checkWithinAngle, maxRatio)
 
-            val motionModel = CarModel(seeds.nextLong())
-            val dataAssoc = NNDataAssociator(nnAsocThreshold)
+            val motionModel = CarModel()
+            val slamSeed = seeds.nextLong()
             val partResamp = FastUnbiasedResampler(seeds.nextLong())
 
-            val slam = FastSLAM(start, motionModel, dataAssoc, partResamp, defaultNumParticles,
-                    defaultDistVariance, defaultAngVariance, defaultIdentiryVariance)
+            val slam = FastSLAM(start, motionModel, partResamp, defaultNumParticles,
+                    defaultDistVariance, defaultAngVariance, maxSensorRange, slamSeed)
 
             val localPlanner = LocalPlanner(0f, localPlannerRotStep, localPlannerDistStep, localPlannerGridStep,
                     localPlannerGridSize, obstacleSize)

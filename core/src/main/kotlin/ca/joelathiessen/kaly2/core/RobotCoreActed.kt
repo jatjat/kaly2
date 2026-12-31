@@ -99,7 +99,7 @@ class RobotCoreActed(
 
         val detectedFeatures = featureDetector.getFeatures(measurements)
 
-        slam.addTimeStep(detectedFeatures, odoPose)
+        slam.addTimeStep(detectedFeatures, odoPose, measurements)
         val avgPoseAfter = slam.avgPose
 
         map.incorporateMeasurements(measurements, avgPoseAfter)

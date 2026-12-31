@@ -43,7 +43,7 @@ fun checkVariance(text: String, default: Float): Checked<Float> {
 
 class SettingsForm(private val onApply: (Settings) -> Unit) : JPanel() {
     private val particles = Field("Number of Particles", "1-$MAX_PARTICLES, default: 20")
-    private val distVar = Field("Hypothetical sensor distance variance", "default: 0.5 units")
+    private val distVar = Field("Hypothetical sensor distance variance", "default: 1 units")
     private val angVar = Field("Hypothetical sensor angle variance", "default: 0.01 radians")
     private val applyButton = JButton("Apply")
 
@@ -72,7 +72,7 @@ class SettingsForm(private val onApply: (Settings) -> Unit) : JPanel() {
 
     private fun check(): Settings? {
         val numParticles = particles.show(checkParticles(particles.input.text))
-        val sensorDistVar = distVar.show(checkVariance(distVar.input.text, 0.5f))
+        val sensorDistVar = distVar.show(checkVariance(distVar.input.text, 1f))
         val sensorAngVar = angVar.show(checkVariance(angVar.input.text, 0.01f))
         return if (numParticles != null && sensorDistVar != null && sensorAngVar != null) {
             Settings(numParticles, sensorDistVar, sensorAngVar)

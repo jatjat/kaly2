@@ -52,11 +52,12 @@ class SubconsciousActed(
 
         val pilotPoses = robotPilot.poses
         val mesPose = accurateOdo.getOutputPose(pilotPoses.odoPose)
+        val headingFix = mesPose.heading - pilotPoses.odoPose.heading
         while (spinner.spinning) {
             val sample = FloatArray(2)
             sensor.fetchSample(sample, 0)
             measurements.add(Measurement(sample[0], sample[1], mesPose, robotPilot.poses.odoPose,
-                System.currentTimeMillis()))
+                System.currentTimeMillis(), sample[1] + headingFix))
             // temporary sleep:
             // Thread.sleep(10)
             Thread.sleep(sampleWaitTime)
