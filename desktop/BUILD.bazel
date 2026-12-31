@@ -40,6 +40,10 @@ kt_jvm_test(
 kt_jvm_test(
     name = "MapViewTest",
     srcs = ["src/test/kotlin/ca/joelathiessen/kaly2/desktop/MapViewTest.kt"],
+    # On BuildBuddy, this test needs an image that has fonts: eclipse-temurin:25-jre-noble
+    exec_properties = {
+        "container-image": "docker://docker.io/library/eclipse-temurin@sha256:24dd15ea22d69a0e802f9ed1dea120a2778de842c327586c9395e47d57a8f788",
+    },
     test_class = "ca.joelathiessen.kaly2.desktop.MapViewTest",
     deps = [
         ":window",

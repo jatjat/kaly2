@@ -27,3 +27,25 @@ common:ci --disk_cache=~/.cache/bazel-outputs
 # Java rules depend on) spend 30-50 s testing it on every run. kaly2 has no Swift code, so
 # set up tools with a PATH that doesn't have it.
 common:ci --repo_env=PATH=/usr/bin:/bin
+
+# With this, CI builds and tests on BuildBuddy's machines, up to 80 things at once, and the results
+# stay there instead of in GitHub's cache. ci.yml adds the key
+common:buildbuddy --remote_executor=grpcs://remote.buildbuddy.io
+common:buildbuddy --extra_execution_platforms=//:buildbuddy
+common:buildbuddy --platforms=//:buildbuddy
+common:buildbuddy --extra_toolchains=@toolchains_buildbuddy//toolchains/cc:ubuntu_gcc_x86_64
+common:buildbuddy --jobs=80
+common:buildbuddy --disk_cache=
+common:buildbuddy --remote_cache_compression
+# Keeps the Kotlin and Java compilers running between steps, like Bazel does on one computer
+common:buildbuddy --experimental_remote_mark_tool_inputs
+common:buildbuddy --bes_backend=grpcs://remote.buildbuddy.io
+common:buildbuddy --bes_results_url=https://app.buildbuddy.io/invocation/
+# BuildBuddy keeps this log with the build, to compare two builds
+common:buildbuddy --execution_log_compact_file=bazel-execution_log.binpb.zst
+# The key only lets BuildBuddy's own machines save results
+common:buildbuddy --noremote_upload_local_results
+# Tests only need their results, not every file that was built
+test:buildbuddy --remote_download_outputs=minimal
+# The container image is packed where its Java files already are, instead of sending them back and forth
+common:buildbuddy --modify_execution_info=OCI.*=+no-remote,CopyToDirectory=+no-remote

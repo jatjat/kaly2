@@ -20,6 +20,8 @@ on:
         required: true
       GCP_PRIVATE_BUCKET:
         required: true
+      BUILDBUDDY_API_KEY:
+        required: false
 
 permissions:
   contents: read
@@ -98,6 +100,7 @@ jobs:
         with:
           path: |
             ~/.cache/bazelisk
+            ~/.cache/bazel/*/*/external
             ~/.cache/bazel-tools
           key: bazel-tools-${{ hashFiles('kaly2/.bazelrc', 'kaly2/.bazelversion', 'kaly2/MODULE.bazel', 'kaly2/MODULE.bazel.lock', 'kaly2/*maven_install.json') }}
           lookup-only: true
@@ -187,19 +190,34 @@ jobs:
           npm test
           BUILT_FILES="$(docker exec -w /app/server/dist website-no-kaly2 sh -c 'find * -type f')" npm run test:built || { docker logs website-no-kaly2 --tail=30; exit 1; }
 
-      # Saved again only when kaly2's dependencies or Bazel settings change
+      # Saved again only when kaly2's dependencies or Bazel settings change. The folder external has the
+      # tools that bazel-tools doesn't keep: Python, and the Go programs that the Android rules compile
       - name: Restore Bazel's tools
         if: steps.reuse.outputs.build_kaly2 == 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cache/bazelisk
+            ~/.cache/bazel/*/*/external
             ~/.cache/bazel-tools
           key: bazel-tools-${{ hashFiles('kaly2/.bazelrc', 'kaly2/.bazelversion', 'kaly2/MODULE.bazel', 'kaly2/MODULE.bazel.lock', 'kaly2/*maven_install.json') }}
 
-      # The last run's outputs, so only changed code recompiles
-      - name: Restore Bazel's build outputs
+      # The website's CI doesn't have the key, so it builds kaly2 on GitHub's machine
+      - name: Build on BuildBuddy's machines
+        id: buildbuddy
         if: steps.reuse.outputs.build_kaly2 == 'true'
+        env:
+          KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
+        run: |
+          if [ -n "$KEY" ]; then
+            key="x-buildbuddy-api-key=$KEY"
+            echo "common:ci --config=buildbuddy --remote_header=$key --bes_header=$key" >> ~/.bazelrc
+            echo "on=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # The last run's outputs, so only changed code recompiles. BuildBuddy keeps its own
+      - name: Restore Bazel's build outputs
+        if: steps.reuse.outputs.build_kaly2 == 'true' && steps.buildbuddy.outputs.on != 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/bazel-outputs
@@ -212,7 +230,10 @@ jobs:
         env:
           THIS: ${{ steps.refs.outputs.this }}
         run: |
+          mkdir -p ~/.cache/bazel-outputs
           touch "$RUNNER_TEMP/bazel-start"
+          # Bazel sends the environment to BuildBuddy. This is what signs CI in to Google
+          unset ACTIONS_ID_TOKEN_REQUEST_TOKEN
           # Its unit tests run in its own CI
           # The Android app uses the SDK that comes with GitHub's machines
           if [ "$THIS" = kaly2 ]; then bazel test --config=ci //... //app:tests //app:kaly2; fi
@@ -355,7 +376,7 @@ jobs:
           cores: 4
           ram-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -packet-streamer-endpoint default
-          script: bazel test --config=ci //app:emulator_tests
+          script: env -u ACTIONS_ID_TOKEN_REQUEST_TOKEN bazel test --config=ci //app:emulator_tests
 
       # Not if it was tested with the other repo's branch, which master doesn't have yet
       - name: Remember that these files passed
