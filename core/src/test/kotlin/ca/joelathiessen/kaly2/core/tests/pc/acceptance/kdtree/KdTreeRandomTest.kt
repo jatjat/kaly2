@@ -8,6 +8,8 @@ import java.util.Random
 
 /** Adds and removes random points, many of them in the same place, and compares the tree with a plain list. */
 class KdTreeRandomTest {
+    private val CLOSE_DIST_SQ = 1.0
+
     private class Entry(val id: Int, val point: DoubleArray) {
         fun distSq(to: DoubleArray) = ((point[0] - to[0]) * (point[0] - to[0])) + ((point[1] - to[1]) * (point[1] - to[1]))
     }
@@ -18,6 +20,14 @@ class KdTreeRandomTest {
         assertEquals("$what: the points in the tree", entries.map { it.id }.sorted(), found.map { it.id }.sorted())
         val dists = found.map { it.distSq(from) }
         assertEquals("$what: nearest first", dists.sorted(), dists)
+
+        val (close, others) = entries.partition { it.distSq(from) < CLOSE_DIST_SQ }
+        listOf(null, entries.firstOrNull()).forEach { guess ->
+            val closer = ArrayList<Entry>()
+            val next = tree.addCloser(from, CLOSE_DIST_SQ, closer, guess, guess?.point, SquareEuclideanDistanceFunction())
+            assertEquals("$what: the closer points", close.map { it.id }, closer.map { it.id }.sorted())
+            assertEquals("$what: the next nearest", others.map { it.distSq(from) }.minOrNull(), next?.distSq(from))
+        }
     }
 
     @Test
