@@ -119,13 +119,14 @@ class SimRobotFactory(
         val points = ArrayList<Point>()
         for (xInc in 0 until mapImage.width) {
             for (yInc in 0 until mapImage.height) {
-                if (mapImage.getColor(xInc, yInc) == Color.BLACK) {
+                val color = mapImage.getColor(xInc, yInc)
+                if (color == Color.BLACK) {
                     points.add(Point(xInc.toFloat(), yInc.toFloat()))
                     obsGrid[xInc][yInc] = Point(xInc.toFloat(), yInc.toFloat())
-                } else if (mapImage.getColor(xInc, yInc) == Color.RED) {
+                } else if (color == Color.RED) {
                     x = xInc.toFloat()
                     y = yInc.toFloat()
-                } else if (mapImage.getColor(xInc, yInc) == Color.GREEN) {
+                } else if (color == Color.GREEN) {
                     xEnd = xInc.toFloat()
                     yEnd = yInc.toFloat()
                 }
