@@ -8,6 +8,7 @@ kotlin_tests(
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/odometry",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/subconscious",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util",
+        "//core/src/test/kotlin/ca/joelathiessen/kaly2/core/tests/pc/unit/util:test_util",
     ],
 )
 

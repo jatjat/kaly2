@@ -74,7 +74,6 @@ def kotlin_tests(size, srcs, deps, shard_count = None):
         runtime_deps = ["@rules_kotlin//kotlin/compiler:kotlin-reflect"] + ([] if size == "small" else ["//core:database_drivers"]),
         deps = deps + [
             "//core:ev3classes",
-            "//core/src/test/kotlin/ca/joelathiessen/kaly2/core/tests/pc/unit/util:test_util",
             "@maven//:junit_junit",
             "@maven//:org_mockito_kotlin_mockito_kotlin",
             "@maven//:org_mockito_mockito_core",
