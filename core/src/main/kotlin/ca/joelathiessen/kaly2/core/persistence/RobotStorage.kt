@@ -70,7 +70,11 @@ class RobotStorage(
     class LongInsertable(val value: Long) : BatchPSInsertableValue()
     class FloatInsertable(val value: Float) : BatchPSInsertableValue()
 
-    class BatchPreparedStatement(val size: Int, val preparedStatement: PreparedStatement, var used: Boolean = false) {
+    class BatchPreparedStatement(val size: Int, prepare: () -> PreparedStatement) {
+        private val preparedStatement by lazy(prepare)
+        var used = false
+            private set
+
         fun addBatch(valuesToInsert: List<BatchPSInsertableValue>) {
             valuesToInsert.forEachIndexed { index, ele ->
                 when (ele) {
@@ -158,10 +162,10 @@ class RobotStorage(
         val statements = ArrayList<BatchPreparedStatement>()
         var numInserts = 1
         while (numInserts < MAX_INSERTS) {
-            val stmt = statementSql.take(numInserts).last()
-
-            val prepStmt = connection.prepareStatement(stmt)
-            statements.add(BatchPreparedStatement(numInserts * columnNames.size, prepStmt))
+            val rows = numInserts
+            statements.add(BatchPreparedStatement(rows * columnNames.size) {
+                connection.prepareStatement(statementSql.take(rows).last())
+            })
 
             numInserts *= 2
         }
