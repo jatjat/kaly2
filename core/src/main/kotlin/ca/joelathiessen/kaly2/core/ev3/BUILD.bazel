@@ -1,0 +1,12 @@
+load("//tools:kotlin.bzl", "kotlin_library")
+
+kotlin_library(
+    name = "ev3",
+    deps = [
+        "@maven//:com_github_salomonbrys_kotson_kotson",
+        "@maven//:com_google_code_gson_gson",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/odometry",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/subconscious",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util",
+    ],
+)

@@ -1,38 +1,68 @@
 load("@rules_java//java:java_binary.bzl", "java_binary")
 load("@rules_java//java:java_import.bzl", "java_import")
 load("@rules_java//java:java_library.bzl", "java_library")
-load("@rules_kotlin//kotlin:core.bzl", "kt_kotlinc_options")
-load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_library", "kt_jvm_test")
+load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_library")
 load("@rules_oci//oci:defs.bzl", "oci_image", "oci_load")
 load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
+load("//tools:kotlin.bzl", "kotlin_files")
 
-MAIN = "src/main/kotlin/ca/joelathiessen/"
+# Puts kaly2 together. Each package in src/ has its own BUILD.bazel with its library or its tests.
 
-TESTS = "src/test/kotlin/ca/joelathiessen/kaly2/core/tests/pc/"
+MAIN = "//core/src/main/kotlin/ca/joelathiessen/kaly2/core"
 
 exports_files(
     glob(["lib/leJOS_EV3_0.9.1-beta/lib/**/*.jar"]),
     visibility = ["//ev3:__pkg__"],
 )
 
-filegroup(
-    name = "kotlin_files",
-    srcs = glob(["src/**/*.kt"]),
-    visibility = [
-        "//:__pkg__",
-        "//checks:__pkg__",
-    ],
-)
+kotlin_files(visibility = [
+    "//:__pkg__",
+    "//checks:__pkg__",
+])
 
 java_import(
     name = "ev3classes",
     jars = ["lib/leJOS_EV3_0.9.1-beta/lib/ev3/ev3classes.jar"],
-    visibility = ["//desktop:__pkg__"],
+    visibility = [
+        "//core:__subpackages__",
+        "//desktop:__pkg__",
+    ],
+)
+
+java_library(
+    name = "exposed",
+    visibility = ["//core:__subpackages__"],
+    exports = [
+        "@maven//:joda_time_joda_time",
+        "@maven//:org_jetbrains_exposed_exposed_core",
+        "@maven//:org_jetbrains_exposed_exposed_dao",
+        "@maven//:org_jetbrains_exposed_exposed_jdbc",
+        "@maven//:org_jetbrains_exposed_exposed_jodatime",
+        "@rules_kotlin//kotlin/compiler:kotlin-reflect",
+    ],
+)
+
+# Without these, kaly2 can't open a database
+java_library(
+    name = "database_drivers",
+    visibility = ["//core:__subpackages__"],
+    runtime_deps = [
+        "@maven//:com_h2database_h2",
+        "@maven//:mysql_mysql_connector_java",
+    ],
+)
+
+java_library(
+    name = "images",
+    resource_strip_prefix = "core/src/main/resources",
+    resources = glob(["src/main/resources/**"]),
+    visibility = ["//core:__subpackages__"],
 )
 
 java_library(
     name = "kdtree",
     srcs = glob(["src/main/java/ags/**/*.java"]),
+    visibility = ["//core:__subpackages__"],
 )
 
 # The Java code for the API in SessionService.proto
@@ -77,7 +107,7 @@ java_library(
     srcs = [":session_service_java"],
     # Error Prone's checks are for code that people write
     javacopts = ["-XepDisableAllChecks"],
-    visibility = ["//app/e2e:__pkg__"],
+    visibility = ["//app/e2e:__pkg__", "//core:__subpackages__"],
     deps = [
         "@maven//:com_google_guava_guava",
         "@maven//:com_google_protobuf_protobuf_javalite",
@@ -87,38 +117,17 @@ java_library(
     ],
 )
 
-# Most of the packages use each other, so all of the Kotlin compiles as one library
-kt_jvm_library(
+# Everything that the desktop and Android apps use
+java_library(
     name = "core",
-    srcs = glob([MAIN + "**/*.kt"]),
-    resource_strip_prefix = "core/src/main/resources",
-    resources = glob(["src/main/resources/**"]),
     visibility = [
         "//app:__pkg__",
         "//desktop:__pkg__",
     ],
-    runtime_deps = [
-        "@maven//:com_h2database_h2",
-        "@maven//:io_grpc_grpc_okhttp",
-        "@maven//:mysql_mysql_connector_java",
+    exports = [
+        MAIN + "/server",
     ],
-    deps = [
-        ":ev3classes",
-        ":kdtree",
-        ":session_service",
-        "@maven//:com_github_salomonbrys_kotson_kotson",
-        "@maven//:com_google_code_gson_gson",
-        "@maven//:com_google_protobuf_protobuf_javalite",
-        "@maven//:gov_nist_math_jama",
-        "@maven//:io_grpc_grpc_api",
-        "@maven//:io_grpc_grpc_stub",
-        "@maven//:joda_time_joda_time",
-        "@maven//:org_jetbrains_exposed_exposed_core",
-        "@maven//:org_jetbrains_exposed_exposed_dao",
-        "@maven//:org_jetbrains_exposed_exposed_jdbc",
-        "@maven//:org_jetbrains_exposed_exposed_jodatime",
-        "@rules_kotlin//kotlin/compiler:kotlin-reflect",
-    ],
+    runtime_deps = [":database_drivers"],
 )
 
 # bazel run //core:server, or build //core:server_deploy.jar for a single runnable jar
@@ -131,7 +140,7 @@ java_binary(
 java_binary(
     name = "replay",
     main_class = "ca.joelathiessen.kaly2.core.server.Replay",
-    visibility = ["//app/e2e:__pkg__"],
+    visibility = ["//app/e2e:__pkg__", "//core:__subpackages__"],
     runtime_deps = [":core"],
 )
 
@@ -178,69 +187,18 @@ oci_load(
     repo_tags = ["kaly2:local"],
 )
 
-# Tests
-
-kt_jvm_library(
-    name = "test_util",
-    testonly = True,
-    srcs = [
-        TESTS + "unit/util/TestUtil.kt",
-        TESTS + "unit/util/itractor/ItrActorSampleImpl.kt",
-    ],
-    deps = [":core"],
-)
-
-TEST_DEPS = [
-    ":core",
-    ":ev3classes",
-    ":kdtree",
-    ":session_service",
-    ":test_util",
-    "@maven//:gov_nist_math_jama",
-    "@maven//:io_grpc_grpc_api",
-    "@maven//:io_grpc_grpc_stub",
-    "@maven//:junit_junit",
-    "@maven//:org_mockito_kotlin_mockito_kotlin",
-    "@maven//:org_mockito_mockito_core",
-]
-
-# These declare the subconscious test package although they sit in other folders
-WRONG_PACKAGE = {
-    "GlobalMapTest": "ca.joelathiessen.kaly2.core.tests.pc.unit.subconscious",
-    "GlobalPathPlannerTest": "ca.joelathiessen.kaly2.core.tests.pc.unit.subconscious",
-    "LinearPathSegmentTest": "ca.joelathiessen.kaly2.core.tests.pc.unit.subconscious",
-}
-
-# Slow tests run each of their methods at the same time
-SHARDS = {"SimulatedRobotTest": 3}
-
-# Mockito needs Java 11 or newer
-kt_kotlinc_options(
-    name = "test_options",
-    jvm_target = "17",
-)
-
-# One target per test class, e.g. bazel test //core:RobotTest
-[kt_jvm_test(
-    name = name,
-    srcs = [src],
-    kotlinc_opts = ":test_options",
-    shard_count = SHARDS.get(name),
-    test_class = WRONG_PACKAGE.get(name, folder.replace("/", ".")) + "." + name,
-    deps = TEST_DEPS,
-) for src in glob([TESTS + "**/*Test.kt"]) for folder, name in [(
-    src[len("src/test/kotlin/"):].rpartition("/")[0],
-    src.split("/")[-1][:-len(".kt")],
-)]]
-
 # The Swing demos, e.g. bazel run //core:FastSLAMDemo
 kt_jvm_library(
     name = "demos",
     testonly = True,
-    srcs = glob([TESTS + "acceptance/*.kt"]),
+    srcs = glob(["src/test/kotlin/ca/joelathiessen/kaly2/core/tests/pc/acceptance/*.kt"]),
     resource_strip_prefix = "core/src/test/resources",
     resources = glob(["src/test/resources/images/*"]),
-    deps = TEST_DEPS,
+    deps = [
+        ":ev3classes",
+        MAIN + "/server",
+        "@maven//:gov_nist_math_jama",
+    ],
 )
 
 [java_binary(

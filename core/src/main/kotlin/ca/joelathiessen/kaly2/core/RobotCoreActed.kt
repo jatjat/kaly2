@@ -5,9 +5,7 @@ import ca.joelathiessen.kaly2.core.featuredetector.FeatureDetector
 import ca.joelathiessen.kaly2.core.map.GlobalMap
 import ca.joelathiessen.kaly2.core.map.MapTree
 import ca.joelathiessen.kaly2.core.odometry.RobotPose
-import ca.joelathiessen.kaly2.core.persistence.RobotStorage
 import ca.joelathiessen.kaly2.core.planner.PathSegmentInfo
-import ca.joelathiessen.kaly2.core.server.SlamSettings
 import ca.joelathiessen.kaly2.core.server.messages.RTRobotMsg
 import ca.joelathiessen.kaly2.core.slam.FastSLAM
 import ca.joelathiessen.kaly2.core.slam.Slam
@@ -35,7 +33,7 @@ class RobotCoreActed(
     private val slam: Slam,
     private val featureDetector: FeatureDetector,
     private val map: GlobalMap,
-    private val robotStorage: RobotStorage?,
+    private val recorder: RobotRecorder?,
     private val lapGoals: LapGoals? = null
 ) {
 
@@ -69,7 +67,7 @@ class RobotCoreActed(
     var planTo: (RobotPose) -> Unit = {}
 
     init {
-        robotStorage?.getMeasurements()?.forEach {
+        recorder?.getMeasurements()?.forEach {
             map.incorporateMeasurements(it.measurements, it.slamPose)
             numItrs++
         }
@@ -90,7 +88,7 @@ class RobotCoreActed(
             slam.changeDistanceVariance(newSettings.sensorDistVar)
             slam.changeNumParticles(newSettings.numParticles)
         }
-        robotStorage?.saveSettings(numItrs, newSettings)
+        recorder?.saveSettings(numItrs, newSettings)
     }
 
     fun iterate(curResults: SubconsciousActedResults): RobotCoreActedResults {
@@ -138,7 +136,7 @@ class RobotCoreActed(
         numItrs++
 
         println("finished iteration $numItrs")
-        robotStorage?.saveTimeStep(results)
+        recorder?.saveTimeStep(results)
         return results
     }
 }

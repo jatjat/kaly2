@@ -1,0 +1,10 @@
+load("//tools:kotlin.bzl", "kotlin_library")
+
+kotlin_library(
+    name = "featuredetector",
+    deps = [
+        "@maven//:gov_nist_math_jama",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/measurement",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util",
+    ],
+)

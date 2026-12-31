@@ -1,6 +1,6 @@
 package ca.joelathiessen.kaly2.core.tests.pc.unit.featuredetector
 
-import ca.joelathiessen.kaly2.core.Measurement
+import ca.joelathiessen.kaly2.core.measurement.Measurement
 import ca.joelathiessen.kaly2.core.featuredetector.SplitAndMerge
 import ca.joelathiessen.kaly2.core.tests.pc.unit.util.makeMeasFromXY
 import org.junit.Assert.assertEquals

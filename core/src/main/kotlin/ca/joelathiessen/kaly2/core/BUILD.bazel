@@ -1,0 +1,18 @@
+load("//tools:kotlin.bzl", "kotlin_library")
+
+kotlin_library(
+    name = "core",
+    deps = [
+        "//core:ev3classes",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/featuredetector",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/map",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/measurement",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/odometry",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/planner",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/server/messages",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/slam",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/subconscious",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util/itractor",
+    ],
+)

@@ -1,4 +1,4 @@
-package ca.joelathiessen.kaly2.core
+package ca.joelathiessen.kaly2.core.measurement
 
 import ca.joelathiessen.util.FloatMath
 import lejos.robotics.navigation.Pose

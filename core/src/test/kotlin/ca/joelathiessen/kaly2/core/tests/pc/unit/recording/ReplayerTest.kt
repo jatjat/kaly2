@@ -2,7 +2,7 @@ package ca.joelathiessen.kaly2.core.tests.pc.unit.recording
 
 import ca.joelathiessen.kaly2.core.RobotActors
 import ca.joelathiessen.kaly2.core.RobotCoreActed
-import ca.joelathiessen.kaly2.core.ThreadedRunner
+import ca.joelathiessen.kaly2.core.recording.ThreadedRunner
 import ca.joelathiessen.kaly2.core.featuredetector.SplitAndMerge
 import ca.joelathiessen.kaly2.core.map.GlobalMap
 import ca.joelathiessen.kaly2.core.map.MapTree
@@ -13,12 +13,12 @@ import ca.joelathiessen.kaly2.core.persistence.PersistentStorage
 import ca.joelathiessen.kaly2.core.persistence.RobotStorage
 import ca.joelathiessen.kaly2.core.planner.GlobalPathPlanner
 import ca.joelathiessen.kaly2.core.planner.linear.LinearPathSegmentRootFactory
-import ca.joelathiessen.kaly2.core.recording.ActorTurns
+import ca.joelathiessen.kaly2.core.ActorTurns
 import ca.joelathiessen.kaly2.core.recording.RecordedChannel
 import ca.joelathiessen.kaly2.core.recording.RecordedRobot
 import ca.joelathiessen.kaly2.core.recording.ReplayedChannel
 import ca.joelathiessen.kaly2.core.recording.Replayer
-import ca.joelathiessen.kaly2.core.server.SlamSettings
+import ca.joelathiessen.kaly2.core.SlamSettings
 import ca.joelathiessen.kaly2.core.slam.FastSLAM
 import ca.joelathiessen.kaly2.core.slam.FastUnbiasedResampler
 import ca.joelathiessen.kaly2.core.subconscious.LocalPlanner

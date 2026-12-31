@@ -1,0 +1,17 @@
+load("//tools:kotlin.bzl", "kotlin_tests")
+
+kotlin_tests(
+    size = "medium",
+    srcs = glob(["*Test.kt"]),
+    deps = [
+        "@maven//:joda_time_joda_time",
+        "//core:exposed",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/featuredetector",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/measurement",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/odometry",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/persistence",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/planner",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/subconscious",
+    ],
+)

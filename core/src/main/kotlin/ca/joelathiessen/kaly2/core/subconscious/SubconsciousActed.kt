@@ -1,6 +1,6 @@
 package ca.joelathiessen.kaly2.core.subconscious
 
-import ca.joelathiessen.kaly2.core.Measurement
+import ca.joelathiessen.kaly2.core.measurement.Measurement
 import ca.joelathiessen.kaly2.core.odometry.AccurateSlamOdometry
 import ca.joelathiessen.kaly2.core.odometry.RobotPose
 import ca.joelathiessen.kaly2.core.subconscious.sensor.Kaly2Sensor

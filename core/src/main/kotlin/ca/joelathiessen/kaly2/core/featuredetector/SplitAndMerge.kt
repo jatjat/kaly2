@@ -1,6 +1,6 @@
 package ca.joelathiessen.kaly2.core.featuredetector
 
-import ca.joelathiessen.kaly2.core.Measurement
+import ca.joelathiessen.kaly2.core.measurement.Measurement
 import ca.joelathiessen.util.FloatMath
 import java.util.ArrayList
 

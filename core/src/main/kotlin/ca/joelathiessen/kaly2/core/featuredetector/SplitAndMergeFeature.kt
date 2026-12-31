@@ -1,6 +1,6 @@
 package ca.joelathiessen.kaly2.core.featuredetector
 
-import ca.joelathiessen.kaly2.core.Measurement
+import ca.joelathiessen.kaly2.core.measurement.Measurement
 
 class SplitAndMergeFeature(
     sensorX: Float,

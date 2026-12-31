@@ -1,0 +1,20 @@
+load("//tools:kotlin.bzl", "kotlin_tests")
+
+kotlin_tests(
+    size = "medium",
+    srcs = glob(["*Test.kt"]),
+    deps = [
+        "@maven//:io_grpc_grpc_api",
+        "@maven//:io_grpc_grpc_stub",
+        "//core:session_service",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/ev3",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/odometry",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/persistence",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/server",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/server/messages",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/subconscious",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util",
+        "//core/src/test/kotlin/ca/joelathiessen/kaly2/core/tests/pc/unit/util:test_util",
+    ],
+)

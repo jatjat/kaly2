@@ -1,0 +1,16 @@
+load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_library")
+load("//tools:kotlin.bzl", "kotlin_files")
+
+kotlin_files()
+
+kt_jvm_library(
+    name = "test_util",
+    testonly = True,
+    srcs = ["TestUtil.kt"],
+    visibility = ["//core:__subpackages__"],
+    deps = [
+        "//core:ev3classes",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/measurement",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util",
+    ],
+)

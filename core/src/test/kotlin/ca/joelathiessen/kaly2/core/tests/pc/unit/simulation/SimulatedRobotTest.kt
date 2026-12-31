@@ -1,54 +1,35 @@
-package ca.joelathiessen.kaly2.core.tests.pc.unit.server
+package ca.joelathiessen.kaly2.core.tests.pc.unit.simulation
 
 import ca.joelathiessen.kaly2.core.RobotCoreActedResults
-import ca.joelathiessen.kaly2.core.persistence.PersistentStorage
-import ca.joelathiessen.kaly2.core.persistence.RobotStorage
-import ca.joelathiessen.kaly2.core.server.KalyServer
-import ca.joelathiessen.kaly2.core.server.messages.RTMsg
+import ca.joelathiessen.kaly2.core.simulation.configureSimRobotFactory
 import ca.joelathiessen.kaly2.core.subconscious.SimPilotPoses
+import ca.joelathiessen.kaly2.core.tests.pc.unit.util.mbAStep
 import ca.joelathiessen.util.distance
 import lejos.robotics.navigation.Pose
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.lang.management.ManagementFactory
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 
 /** Drives the website's robot for three laps. The seeds are fixed, so every run is the same. */
 class SimulatedRobotTest {
     private val THREE_LAPS = 960
-    private val db = PersistentStorage.DbInitTypes.IN_MEMORY_DB
 
     // The part of the room that the website's map shows. It's startBounds in the website's rMap.tsx
     private val WEBSITE_X = 58f..298f
     private val WEBSITE_Y = 129f..369f
 
-    // Both robots use about 14
-    private val MAX_MB_A_STEP = 16
+    // Both robots use about 10
+    private val MAX_MB_A_STEP = 12
 
     private val threads = ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
 
-    private class Run(val steps: List<RobotCoreActedResults>, val bytes: List<Long>, val sid: Long)
+    private class Run(val steps: List<RobotCoreActedResults>, val bytes: List<Long>)
 
     private fun drive(seed: Long, numSteps: Int): Run {
-        val steps = ArrayList<RobotCoreActedResults>()
+        val robot = configureSimRobotFactory().makeRobot(seed).runner
         val bytes = ArrayList<Long>()
-        val finished = CountDownLatch(1)
-        val session = KalyServer(dbInit = db, seed = seed, minSimStepTime = 0).inprocessAPI.getRobotSession()!!
-        val handler = { _: Any, msg: RTMsg ->
-            val results = msg.msg
-            if (results is RobotCoreActedResults && steps.size < numSteps) {
-                bytes.add(threads.totalThreadAllocatedBytes)
-                steps.add(results)
-                if (steps.size == numSteps) finished.countDown()
-            }
-        }
-        session.subscribeToRTEvents(handler)
-        session.startRobot()
-        assertTrue("the robot only took ${steps.size} of $numSteps steps", finished.await(120, TimeUnit.SECONDS))
-        session.unsubscribeFromRTEvents(handler)
-        return Run(steps, bytes, session.sid)
+        val steps = List(numSteps) { robot.step().also { bytes.add(threads.currentThreadAllocatedBytes) } }
+        return Run(steps, bytes)
     }
 
     private fun truePose(step: RobotCoreActedResults): Pose = (step.subconcResults.pilotPoses as SimPilotPoses).realPose
@@ -90,22 +71,7 @@ class SimulatedRobotTest {
         assertTrue("seed $seed: SLAM's heading was off by ${headingErrors.percentile(95)}", headingErrors.percentile(95) < 12)
 
         // A step's memory follows how long it takes, but is the same on a slow or busy computer
-        val mbAStep = (run.bytes.last() - run.bytes.first()) / 1_000_000.0 / (THREE_LAPS - 1)
+        val mbAStep = mbAStep(run.bytes)
         assertTrue("seed $seed: a step used $mbAStep MB", mbAStep < MAX_MB_A_STEP)
-    }
-
-    @Test
-    fun savesEveryStep() {
-        val run = drive(3, 60)
-
-        val saved = RobotStorage(run.sid, "test", "", "", db.dbUrl).getIterations(0, Long.MAX_VALUE).associateBy { it.itrNum }
-
-        run.steps.forEach { step ->
-            val savedStep = saved[step.numItrs]
-            assertTrue("step ${step.numItrs} wasn't saved", savedStep != null)
-            assertEquals(step.slamPose.x, savedStep!!.slamPose.x)
-            assertEquals(step.subconcResults.measurements.size, savedStep.measurements.size)
-            assertEquals(step.particlePoses.size, savedStep.particles.size)
-        }
     }
 }

@@ -1,15 +1,11 @@
 package ca.joelathiessen.kaly2.core.server
 
-import ca.joelathiessen.kaly2.core.RobotCoreActed
 import ca.joelathiessen.kaly2.core.RobotCoreActedResults
 import ca.joelathiessen.kaly2.core.RobotRunner
+import ca.joelathiessen.kaly2.core.SlamSettings
 import ca.joelathiessen.kaly2.core.featuredetector.Feature
-import ca.joelathiessen.kaly2.core.featuredetector.FeatureDetector
-import ca.joelathiessen.kaly2.core.map.GlobalMap
-import ca.joelathiessen.kaly2.core.odometry.AccurateSlamOdometry
 import ca.joelathiessen.kaly2.core.odometry.RobotPose
 import ca.joelathiessen.kaly2.core.persistence.RobotStorage
-import ca.joelathiessen.kaly2.core.planner.GlobalPlanner
 import ca.joelathiessen.kaly2.core.server.messages.RTFeature
 import ca.joelathiessen.kaly2.core.server.messages.RTMsg
 import ca.joelathiessen.kaly2.core.server.messages.RTParticle
@@ -19,55 +15,20 @@ import ca.joelathiessen.kaly2.core.server.messages.RTPose
 import ca.joelathiessen.kaly2.core.server.messages.RobotSessionSettingsRequest
 import ca.joelathiessen.kaly2.core.server.messages.RTSlamInfoMsg
 import ca.joelathiessen.kaly2.core.server.messages.SlamSettingsResponse
-import ca.joelathiessen.kaly2.core.slam.FastSLAM
-import ca.joelathiessen.kaly2.core.subconscious.LocalPlanner
-import ca.joelathiessen.kaly2.core.subconscious.RobotPilot
 import ca.joelathiessen.kaly2.core.subconscious.SimPilotPoses
-import ca.joelathiessen.kaly2.core.subconscious.SubconsciousActed
-import ca.joelathiessen.kaly2.core.subconscious.sensor.Kaly2Sensor
-import ca.joelathiessen.kaly2.core.subconscious.sensor.Spinnable
 import ca.joelathiessen.util.EventContainer
-import ca.joelathiessen.util.itractor.ItrActorMsg
 import lejos.robotics.navigation.Pose
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.collections.ArrayList
 import kotlin.concurrent.thread
-import ca.joelathiessen.kaly2.core.planner.LapGoals
-
-class SlamSettings(val numParticles: Int, val sensorAngVar: Float, val sensorDistVar: Float) : ItrActorMsg() {
-    init {
-        // FastSLAM never finishes a step with a variance that's infinite or not a number
-        listOf(sensorAngVar, sensorDistVar).forEach {
-            require(it >= 0 && it <= Float.MAX_VALUE) { "Variances have to be positive numbers, not $it" }
-        }
-        require(numParticles in 1..MAX_PARTICLES) { "There can be 1 to $MAX_PARTICLES particles, not $numParticles" }
-    }
-
-    private companion object {
-        const val MAX_PARTICLES = 100
-    }
-}
 
 class RobotSession(
     val sid: Long,
     private val sessionStoppedWithNoSubscribersHandler: (stopSid: Long) -> Unit,
     private val startPose: RobotPose,
-    initialGoal: RobotPose,
-    robotPilot: RobotPilot,
-    spinner: Spinnable,
-    sensor: Kaly2Sensor,
-    featureDetector: FeatureDetector,
-    minSubcMeasTime: Long,
-    sampleWaitTime: Long,
-    map: GlobalMap,
     private val robotStorage: RobotStorage,
-    slam: FastSLAM,
-    localPlanner: LocalPlanner,
-    globalPathPlanner: GlobalPlanner,
-    lapGoals: LapGoals? = null,
-    lookahead: Float? = null,
-    makeRunner: (SubconsciousActed, RobotCoreActed, GlobalPlanner) -> RobotRunner
+    private val runner: RobotRunner
 ) {
 
     private val rtUpdateEventCont = EventContainer<RTMsg>()
@@ -80,19 +41,6 @@ class RobotSession(
     private var results: RobotCoreActedResults? = null
 
     private val rtEventSubscriptionLock = Any()
-
-    private val runner: RobotRunner
-
-    init {
-        val gblManeuvers: List<RobotPose> = ArrayList()
-
-        val subConsc = SubconsciousActed(robotPilot, AccurateSlamOdometry(startPose), localPlanner,
-                sensor, spinner, gblManeuvers, minSubcMeasTime, sampleWaitTime, lookahead)
-
-        val robotCore = RobotCoreActed(initialGoal, slam, featureDetector, map, robotStorage, lapGoals)
-
-        runner = makeRunner(subConsc, robotCore, globalPathPlanner)
-    }
 
     private lateinit var simThread: Thread
 
@@ -246,7 +194,7 @@ class RobotSession(
             val slamPose = RTPose(sInfo.slamPose)
             val odoPose = RTPose(sInfo.odoPose)
 
-            val realPose = if (sInfo.realPose != null) RTPose(sInfo.realPose) else null
+            val realPose = sInfo.realPose?.let { RTPose(it) }
             RTSlamInfoMsg(sid, sInfo.itrNum, sInfo.timestamp, particles, features, slamPose, odoPose, realPose)
         }
 

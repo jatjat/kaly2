@@ -1,6 +1,6 @@
 package ca.joelathiessen.kaly2.core.tests.pc.unit.persistence
 
-import ca.joelathiessen.kaly2.core.Measurement
+import ca.joelathiessen.kaly2.core.measurement.Measurement
 import ca.joelathiessen.kaly2.core.RobotCoreActedResults
 import ca.joelathiessen.kaly2.core.featuredetector.Feature
 import ca.joelathiessen.kaly2.core.odometry.RobotPose

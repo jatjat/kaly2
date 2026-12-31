@@ -1,4 +1,4 @@
-package ca.joelathiessen.kaly2.core.tests.pc.unit.subconscious
+package ca.joelathiessen.kaly2.core.tests.pc.unit.planner
 
 import ca.joelathiessen.kaly2.core.map.MapTree
 import ca.joelathiessen.kaly2.core.odometry.RobotPose

@@ -1,6 +1,6 @@
 package ca.joelathiessen.kaly2.core.persistence
 
-import ca.joelathiessen.kaly2.core.Measurement
+import ca.joelathiessen.kaly2.core.measurement.Measurement
 import ca.joelathiessen.kaly2.core.RobotCoreActedResults
 import ca.joelathiessen.kaly2.core.featuredetector.Feature
 import ca.joelathiessen.kaly2.core.odometry.RobotPose
@@ -12,8 +12,10 @@ import ca.joelathiessen.kaly2.core.persistence.tables.IterationTable
 import ca.joelathiessen.kaly2.core.persistence.tables.MeasurementTable
 import ca.joelathiessen.kaly2.core.persistence.tables.ParticleTable
 import ca.joelathiessen.kaly2.core.persistence.tables.SlamSettingsTable
-import ca.joelathiessen.kaly2.core.recording.ActorTurns
-import ca.joelathiessen.kaly2.core.server.SlamSettings
+import ca.joelathiessen.kaly2.core.ActorTurns
+import ca.joelathiessen.kaly2.core.MesSlamPair
+import ca.joelathiessen.kaly2.core.RobotRecorder
+import ca.joelathiessen.kaly2.core.SlamSettings
 import ca.joelathiessen.kaly2.core.slam.Particle
 import ca.joelathiessen.kaly2.core.subconscious.SimPilotPoses
 import lejos.robotics.navigation.Pose
@@ -41,7 +43,7 @@ class RobotStorage(
     dbUser: String,
     dbPassword: String,
     dbUrl: String
-) {
+) : RobotRecorder {
     private val MAX_INSERTS = 2000
     private val dbPool = Executors.newSingleThreadExecutor()!!
     private val jdbcConnection: Connection
@@ -175,7 +177,7 @@ class RobotStorage(
         }) as Future<T>
     }
 
-    fun saveTimeStep(results: RobotCoreActedResults): Future<*> {
+    override fun saveTimeStep(results: RobotCoreActedResults): Future<*> {
         val measurements = results.subconcResults.measurements
         val odoPose = results.subconcResults.pilotPoses.odoPose
         val realPose = (results.subconcResults.pilotPoses as? SimPilotPoses)?.realPose
@@ -245,7 +247,7 @@ class RobotStorage(
         }
     }
 
-    fun saveSettings(itrNumIn: Long, settings: SlamSettings): Future<*> = doIfNotReleased {
+    override fun saveSettings(itrNumIn: Long, settings: SlamSettings): Future<*> = doIfNotReleased {
         transaction {
             SlamSettingsTable.insert {
                 it[sessionHistory] = EntityID(sid, SessionHistoryTable)
@@ -264,7 +266,7 @@ class RobotStorage(
             .map { SlamSettings(it[SlamSettingsTable.numParticles], it[SlamSettingsTable.sensorAngVar], it[SlamSettingsTable.sensorDistVar]) }
     }
 
-    fun saveTurns(actorName: String, turns: ActorTurns): Future<*> = doIfNotReleased {
+    override fun saveTurns(actorName: String, turns: ActorTurns): Future<*> = doIfNotReleased {
         transaction {
             ActorTurnsTable.insert {
                 it[sessionHistory] = EntityID(sid, SessionHistoryTable)
@@ -290,9 +292,7 @@ class RobotStorage(
         return ans.get()
     }
 
-    data class MesSlamPair(val slamPose: RobotPose, val measurements: List<Measurement>, val itrNum: Long)
-
-    fun getMeasurements(): List<MesSlamPair> {
+    override fun getMeasurements(): List<MesSlamPair> {
         val pairs = ArrayList<MesSlamPair>()
 
         transaction {
