@@ -21,18 +21,27 @@ inline fun <reified INNER> array2d(sizeOuter: Int, sizeInner: Int, noinline inne
 
 data class RotateResult(var deltaX: Float, var deltaY: Float)
 
-fun rotate(turnAngle: Float, distance: Float, heading: Float): RotateResult {
-    val radius = distance / turnAngle
-    var deltaY = 0.0f
-    var deltaX = 0.0f
-    if (FloatMath.abs(turnAngle) > EPSILON) {
-        deltaY = radius * (FloatMath.cos(heading) - FloatMath.cos(heading + turnAngle))
-        deltaX = radius * (FloatMath.sin(heading + turnAngle) - FloatMath.sin(heading))
-    } else if (FloatMath.abs(distance) > EPSILON) {
-        deltaX = distance * FloatMath.cos(heading)
-        deltaY = distance * FloatMath.sin(heading)
+fun rotate(turnAngle: Float, distance: Float, heading: Float): RotateResult = Rotation(turnAngle, heading).drive(distance)
+
+class Rotation(private val turnAngle: Float, heading: Float) {
+    private val cosStart = FloatMath.cos(heading)
+    private val sinStart = FloatMath.sin(heading)
+    private val cosEnd = FloatMath.cos(heading + turnAngle)
+    private val sinEnd = FloatMath.sin(heading + turnAngle)
+
+    fun drive(distance: Float): RotateResult {
+        val radius = distance / turnAngle
+        var deltaY = 0.0f
+        var deltaX = 0.0f
+        if (FloatMath.abs(turnAngle) > EPSILON) {
+            deltaY = radius * (cosStart - cosEnd)
+            deltaX = radius * (sinEnd - sinStart)
+        } else if (FloatMath.abs(distance) > EPSILON) {
+            deltaX = distance * cosStart
+            deltaY = distance * sinStart
+        }
+        return RotateResult(deltaX, deltaY)
     }
-    return RotateResult(deltaX, deltaY)
 }
 
 fun isAndroid(): Boolean {

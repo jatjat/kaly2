@@ -136,22 +136,20 @@ class KdNode<T> {
         newCursor.removeLeafPoint(point, value);
     }
 
-    /* -------- Search without sorting -------- */
+    /* -------- Joel's holder for the nearest value so far -------- */
     protected static class Nearest<T> {
         double distance = Double.POSITIVE_INFINITY;
         T value;
     }
 
+    /* -------- Joel's search without sorting -------- */
     @SuppressWarnings("unchecked")
-    protected void addCloser(double[] searchPoint, double sqDistance, Collection<? super T> closer, Nearest<T> nextNearest) {
+    protected void addCloser(double[] searchPoint, double maxDistance, Collection<? super T> closer, Nearest<T> nextNearest,
+                             DistanceFunction distanceFunction) {
         if (isLeaf()) {
             for (int i = 0; i < size; i++) {
-                double distance = 0;
-                for (int d = 0; d < dimensions; d++) {
-                    double diff = points[i][d] - searchPoint[d];
-                    distance += diff * diff;
-                }
-                if (distance < sqDistance) {
+                double distance = distanceFunction.distance(points[i], searchPoint);
+                if (distance < maxDistance) {
                     closer.add((T) data[i]);
                 } else if (distance < nextNearest.distance) {
                     nextNearest.distance = distance;
@@ -162,22 +160,13 @@ class KdNode<T> {
             boolean goRight = searchPoint[splitDimension] > splitValue;
             KdNode<T> near = goRight ? right : left;
             KdNode<T> far = goRight ? left : right;
-            if (near.size > 0 && near.distanceToBounds(searchPoint) < nextNearest.distance) {
-                near.addCloser(searchPoint, sqDistance, closer, nextNearest);
+            if (near.size > 0 && distanceFunction.distanceToRect(searchPoint, near.minBound, near.maxBound) < nextNearest.distance) {
+                near.addCloser(searchPoint, maxDistance, closer, nextNearest, distanceFunction);
             }
-            if (far.size > 0 && far.distanceToBounds(searchPoint) < nextNearest.distance) {
-                far.addCloser(searchPoint, sqDistance, closer, nextNearest);
+            if (far.size > 0 && distanceFunction.distanceToRect(searchPoint, far.minBound, far.maxBound) < nextNearest.distance) {
+                far.addCloser(searchPoint, maxDistance, closer, nextNearest, distanceFunction);
             }
         }
-    }
-
-    private double distanceToBounds(double[] searchPoint) {
-        double distance = 0;
-        for (int d = 0; d < dimensions; d++) {
-            double diff = Math.max(0, Math.max(minBound[d] - searchPoint[d], searchPoint[d] - maxBound[d]));
-            distance += diff * diff;
-        }
-        return distance;
     }
 
     /* -------- INTERNAL OPERATIONS -------- */

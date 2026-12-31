@@ -41,13 +41,23 @@ public class KdTree<T> extends KdNode<T> {
         return new NearestNeighborIterator<T>(this, searchPoint, maxPointsReturned, distanceFunction);
     }
 
+    /* -------- Joel's search without sorting -------- */
     /**
-     * Adds the values within a squared distance to a collection
+     * Adds the values closer than a distance to a collection
+     * @param guess a value in the tree that's probably near, or null
      * @return the nearest of the other values, or null if there are none
      */
-    public T addCloser(double[] searchPoint, double sqDistance, Collection<? super T> closer) {
+    public T addCloser(double[] searchPoint, double maxDistance, Collection<? super T> closer, T guess, double[] guessPoint,
+                       DistanceFunction distanceFunction) {
         Nearest<T> nextNearest = new Nearest<T>();
-        addCloser(searchPoint, sqDistance, closer, nextNearest);
+        if (guess != null) {
+            double guessDistance = distanceFunction.distance(guessPoint, searchPoint);
+            if (guessDistance >= maxDistance) {
+                nextNearest.value = guess;
+                nextNearest.distance = guessDistance;
+            }
+        }
+        addCloser(searchPoint, maxDistance, closer, nextNearest, distanceFunction);
         return nextNearest.value;
     }
 

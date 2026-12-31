@@ -3,8 +3,8 @@ package ca.joelathiessen.kaly2.core.subconscious
 import ca.joelathiessen.kaly2.core.measurement.Measurement
 import ca.joelathiessen.kaly2.core.odometry.RobotPose
 import ca.joelathiessen.util.FloatMath
+import ca.joelathiessen.util.Rotation
 import ca.joelathiessen.util.array2d
-import ca.joelathiessen.util.rotate
 import java.util.ArrayList
 
 data class LocalPlan(
@@ -37,7 +37,7 @@ class LocalPlanner(
         maxDist: Float,
         desiredPath: List<RobotPose>
     ): LocalPlan {
-        val searchGrid = array2d<ArrayList<GridPoint>>(numSteps, numSteps, { ArrayList() })
+        val searchGrid = array2d<ArrayList<GridPoint>?>(numSteps, numSteps, { null })
         val checkDist = robotSize + staticObstacleSize
 
         // fill the search grid with obstacles:
@@ -57,7 +57,8 @@ class LocalPlanner(
 
             for (x in xStart..xEnd) {
                 for (y in yStart..yEnd) {
-                    searchGrid[x][y].add(GridPoint(it.x, it.y))
+                    val container = searchGrid[x][y] ?: ArrayList<GridPoint>().also { made -> searchGrid[x][y] = made }
+                    container.add(GridPoint(it.x, it.y))
                 }
             }
         }
@@ -73,17 +74,19 @@ class LocalPlanner(
         var bestX = 0.0f
         var bestY = 0.0f
         while (curRot < maxRot) {
+            val rotation = Rotation(curRot, heading)
+            val headingCost = getHeadingCost(heading + curRot, desiredPath)
             var curDist = 0.0f
             var collided = false
             while (curDist < maxDist && collided == false) {
 
-                val result = rotate(curRot, curDist, heading)
+                val result = rotation.drive(curDist)
 
                 val x = startPose.x + result.deltaX
                 val y = startPose.y + result.deltaY
                 collided = checkObstacles(startPose, searchGrid, x, y, clearance)
                 if (!collided) {
-                    val cost = getCost(x, y, heading + curRot, desiredPath)
+                    val cost = getCost(x, y, headingCost, desiredPath)
                     if (cost < minCost) {
                         bestRot = curRot
                         bestDist = curDist
@@ -107,10 +110,10 @@ class LocalPlanner(
         return FloatMath.abs(two - one) < epsilon
     }
 
-    private fun distToNearestObstacle(startPose: RobotPose, searchGrid: Array<Array<ArrayList<GridPoint>>>): Float {
+    private fun distToNearestObstacle(startPose: RobotPose, searchGrid: Array<Array<ArrayList<GridPoint>?>>): Float {
         val center = (halfGridSize / gridStep).toInt()
         var nearest = Float.MAX_VALUE
-        searchGrid[center][center].forEach {
+        searchGrid[center][center]?.forEach {
             nearest = Math.min(nearest, Math.max(FloatMath.abs(it.x - startPose.x), FloatMath.abs(it.y - startPose.y)))
         }
         return nearest
@@ -118,7 +121,7 @@ class LocalPlanner(
 
     private fun checkObstacles(
         startPose: RobotPose,
-        searchGrid: Array<Array<ArrayList<GridPoint>>>,
+        searchGrid: Array<Array<ArrayList<GridPoint>?>>,
         x: Float,
         y: Float,
         clearance: Float
@@ -126,7 +129,7 @@ class LocalPlanner(
         val gridX = ((x + halfGridSize - startPose.x) / gridStep).toInt()
         val gridY = ((y + halfGridSize - startPose.y) / gridStep).toInt()
 
-        val container = searchGrid[gridX][gridY]
+        val container = searchGrid[gridX][gridY] ?: return false
         var found = false
         var count = 0
         while (found == false && count < container.size) {
@@ -139,14 +142,19 @@ class LocalPlanner(
     }
 
     // TODO: Calculate cost using more of desired path, efficiently
-    private fun getCost(x: Float, y: Float, heading: Float, desiredPath: List<RobotPose>): Float {
+    private fun getCost(x: Float, y: Float, headingCost: Float, desiredPath: List<RobotPose>): Float {
         val pose = desiredPath.firstOrNull()
         if (pose != null) {
             val deltaXpos = pose.x - x
             val deltaYpos = pose.y - y
-            val deltaHeading = Math.IEEEremainder((pose.heading - heading).toDouble(), 2 * Math.PI).toFloat()
-            return (deltaXpos * deltaXpos) + (deltaYpos * deltaYpos) + FloatMath.abs(deltaHeading)
+            return (deltaXpos * deltaXpos) + (deltaYpos * deltaYpos) + headingCost
         }
         return Float.MAX_VALUE
+    }
+
+    private fun getHeadingCost(heading: Float, desiredPath: List<RobotPose>): Float {
+        val pose = desiredPath.firstOrNull() ?: return 0f
+        val deltaHeading = Math.IEEEremainder((pose.heading - heading).toDouble(), 2 * Math.PI).toFloat()
+        return FloatMath.abs(deltaHeading)
     }
 }

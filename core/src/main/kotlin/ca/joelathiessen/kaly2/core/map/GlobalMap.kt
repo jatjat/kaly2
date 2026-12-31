@@ -36,9 +36,10 @@ class GlobalMap(private val stepDist: Float, private val obsSize: Float, private
 
     private fun incorporateObstacles(newObstacles: List<Point>, improvedPose: RobotPose) {
         var newObsSize = 0
+        val nearLastSpan = ArrayList<Point?>()
         // The map should have no obstacles between the sensor and the detected obstacle:
         newObstacles.forEach {
-            addObstaclesUpToMes(improvedPose, it, obstacleTree, shouldRemove)
+            addObstaclesUpToMes(improvedPose, it, obstacleTree, shouldRemove, nearLastSpan)
             newObsSize++
         }
 
@@ -69,7 +70,13 @@ class GlobalMap(private val stepDist: Float, private val obsSize: Float, private
         numCalled++
     }
 
-    private fun addObstaclesUpToMes(improvedPose: RobotPose, mesObs: Point, obstacles: MapTree, obstaclesUpToMes: HashSet<Point>) {
+    private fun addObstaclesUpToMes(
+        improvedPose: RobotPose,
+        mesObs: Point,
+        obstacles: MapTree,
+        obstaclesUpToMes: HashSet<Point>,
+        nearLastSpan: ArrayList<Point?>
+    ) {
         val spanDeltaX = mesObs.x - improvedPose.x
         val spanDeltaY = mesObs.y - improvedPose.y
         val spanDist = distance(mesObs.x, improvedPose.x, mesObs.y, improvedPose.y)
@@ -77,11 +84,17 @@ class GlobalMap(private val stepDist: Float, private val obsSize: Float, private
         val stepT = stepDist / spanDist
         val endT = 1f - (obsSize / spanDist)
         var t = 0f
+        var numSearches = 0
         while (t < endT) {
             val curX = improvedPose.x + (t * spanDeltaX)
             val curY = improvedPose.y + (t * spanDeltaY)
 
-            val nextObs = obstacles.addCloser(curX, curY, obsSize, obstaclesUpToMes)
+            // The measurement before this one was probably near the same obstacles
+            if (numSearches == nearLastSpan.size) {
+                nearLastSpan.add(null)
+            }
+            val nextObs = obstacles.addCloser(curX, curY, obsSize, obstaclesUpToMes, nearLastSpan[numSearches])
+            nearLastSpan[numSearches++] = nextObs
             val maxDist = if (nextObs != null) distance(nextObs.x, curX, nextObs.y, curY) else 0f
 
             t += Math.max(stepT, maxDist / spanDist)

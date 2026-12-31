@@ -25,10 +25,13 @@ class MapTree() : ReadableMap {
 
     /**
      * Adds the obstacles closer than a distance to a collection
+     * @param guess an obstacle in this tree that's probably near
      * @return the nearest of the other obstacles
      */
-    fun addCloser(x: Float, y: Float, dist: Float, closer: MutableCollection<Point>): Point? {
-        return kdTree.addCloser(doubleArrayOf(x.toDouble(), y.toDouble()), dist.toDouble() * dist, closer)
+    fun addCloser(x: Float, y: Float, dist: Float, closer: MutableCollection<Point>, guess: Point? = null): Point? {
+        val guessPoint = guess?.let { doubleArrayOf(it.x.toDouble(), it.y.toDouble()) }
+        return kdTree.addCloser(doubleArrayOf(x.toDouble(), y.toDouble()), dist.toDouble() * dist, closer,
+            guess, guessPoint, sqEucDistFunc)
     }
 
     fun addAsCopy(point: Point): MapTree {
