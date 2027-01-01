@@ -30,7 +30,7 @@ To run as a webserver:
 bazel run //core:server
 ```
 
-Every simulated robot prints its seed when it's made. To see the same run again, start the server with that seed:
+Every robot starts with the same random seed, so every simulated robot drives the same way. To see another run, start the server with another seed:
 ```
 bazel run //core:server -- --jvm_flag=-Dkaly2.seed=<seed>
 ```

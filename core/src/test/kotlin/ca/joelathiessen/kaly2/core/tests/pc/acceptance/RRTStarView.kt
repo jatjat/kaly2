@@ -12,6 +12,7 @@ import java.awt.Graphics
 import java.awt.Graphics2D
 import java.util.ArrayList
 import java.util.Collections
+import java.util.Random
 import java.util.concurrent.Executors
 import javax.imageio.ImageIO
 import javax.swing.JFrame
@@ -43,6 +44,7 @@ class RRTStarView : JPanel() {
     private val STEP_DIST = 20.0f
     private val ITERATIONS = 1
     private val MAX_FRAME_TIME = 16L
+    private val SHUFFLE_SEED = 0L
     private val drawLock = Any()
     private val printExec = Executors.newFixedThreadPool(1)!!
 
@@ -73,7 +75,7 @@ class RRTStarView : JPanel() {
                 }
             }
         }
-        Collections.shuffle(points)
+        Collections.shuffle(points, Random(SHUFFLE_SEED))
         points.forEach { obstacles.add(it) }
 
         val segmentFactory = LinearPathSegmentRootFactory()

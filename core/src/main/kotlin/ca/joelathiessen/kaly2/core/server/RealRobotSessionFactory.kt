@@ -58,7 +58,8 @@ class RealRobotSessionFactory(
     private val sampleWaitTime: Long,
     private val persistentStorage: PersistentStorage,
     private val robotSerialCreator: SerialConnectionCreator,
-    private val sensorSerialCreator: SerialConnectionCreator
+    private val sensorSerialCreator: SerialConnectionCreator,
+    private val seed: Long
 ) : RobotSessionFactory {
     private val ROBOT_NAME = "realRobot"
     private val MAP_NAME = "defaultMap"
@@ -67,9 +68,8 @@ class RealRobotSessionFactory(
 
     override fun makeRobotSession(sid: Long?, sessionStoppedWithNoSubscribersHandler: (stopSid: Long) -> Unit): RobotSessionFactoryResult {
         val currentDate = DateTime()
-        val sessionSeed = Random().nextLong()
 
-        val robotStorage = persistentStorage.getOrMakeRobotStorage(sid, ROBOT_NAME, true, MAP_NAME, currentDate, sessionSeed)
+        val robotStorage = persistentStorage.getOrMakeRobotStorage(sid, ROBOT_NAME, true, MAP_NAME, currentDate, seed)
 
         if (robotStorage == null) {
             if (sid != null) {
@@ -80,8 +80,8 @@ class RealRobotSessionFactory(
             }
             return RobotSessionFactoryResult.RobotSessionCreationError()
         } else {
-            println("Robot ${robotStorage.sid} has seed $sessionSeed")
-            val parts = Parts(sessionSeed)
+            println("Robot ${robotStorage.sid} has seed $seed")
+            val parts = Parts(seed)
 
             val robotTextMessenger = TextMessenger(robotSerialCreator)
             val robotComm = RobotComm(robotTextMessenger)
