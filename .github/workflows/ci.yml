@@ -22,6 +22,8 @@ on:
         required: true
       BUILDBUDDY_API_KEY:
         required: false
+      BUILDBUDDY_WARM_KEY:
+        required: false
 
 permissions:
   contents: read
@@ -32,6 +34,8 @@ env:
   PROJECT: ${{ secrets.GCP_PROJECT }}
   PROJECT_NUMBER: ${{ secrets.GCP_PROJECT_NUMBER }}
   BUCKET: ${{ secrets.GCP_PRIVATE_BUCKET }}
+  # .github/from-warm-machine.sh exits with this if the code doesn't build or its tests fail
+  CODE_IS_BROKEN: 2
 
 jobs:
   test-together:
@@ -67,6 +71,8 @@ jobs:
           printf '%s\n' "website=$website" "kaly2=$kaly2" "slug=$slug" "this=$this" "other=$other" "other_tag=$other_tag" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout_website
+        background: true
         with:
           repository: jatjat/joelathiessen.ca
           ref: ${{ steps.refs.outputs.website }}
@@ -80,18 +86,45 @@ jobs:
           path: kaly2
           persist-credentials: false
 
-      - id: auth
+      # BuildBuddy saves machines with Bazel still running on them, and the next build continues there. If
+      # that fails, "Build kaly2's image" and "Run kaly2's tests" do their work on GitHub's machine
+      - name: Build kaly2's image on a warm BuildBuddy machine
+        id: warm_image
+        background: true
+        continue-on-error: true
+        if: steps.refs.outputs.this == 'kaly2' && github.ref != 'refs/heads/master'
+        working-directory: kaly2
+        env:
+          BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_WARM_KEY }}
+        run: .github/warm-machine.sh image
+
+      - name: Run kaly2's tests on a warm BuildBuddy machine
+        id: warm_tests
+        background: true
+        continue-on-error: true
+        if: steps.refs.outputs.this == 'kaly2' && github.ref != 'refs/heads/master'
+        working-directory: kaly2
+        env:
+          BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_WARM_KEY }}
+        run: .github/warm-machine.sh tests
+
+      - &auth
+        id: auth
         uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
           workload_identity_provider: projects/${{ secrets.GCP_PROJECT_NUMBER }}/locations/global/workloadIdentityPools/github/providers/github
           service_account: ci-build@${{ secrets.GCP_PROJECT }}.iam.gserviceaccount.com
           token_format: access_token
 
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+      - &login
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: us-central1-docker.pkg.dev
           username: oauth2accesstoken
           password: ${{ steps.auth.outputs.access_token }}
+
+      - name: Wait for the website checkout
+        wait: [checkout_website]
 
       - name: See if master has Bazel's tools in its cache
         id: tools
@@ -124,10 +157,11 @@ jobs:
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: steps.tested.outputs.skip != 'true'
-        with:
-          node-version-file: website/.nvmrc
+      - name: Load the Cloud Run CLI during the build
+        id: warm_cli
+        if: github.ref != 'refs/heads/master'
+        background: true
+        run: gcloud run deploy --help > /dev/null
 
       # Skipping this skips the steps below that need its outputs, too
       - name: Use the other repo's image if its CI already built it
@@ -150,8 +184,25 @@ jobs:
             echo "build_$app=$([ "$app" = "$THIS" ] || [ "$build_other" = true ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           done
 
+      # Only for building kaly2 on GitHub's machine: on master, or in the website's CI if kaly2 has no image yet
+      - name: Restore Bazel's tools for a fallback build
+        id: fallback_tools
+        background: true
+        if: steps.reuse.outputs.build_kaly2 == 'true' && (github.ref == 'refs/heads/master' || steps.refs.outputs.this != 'kaly2')
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          # The folder external has the tools that bazel-tools doesn't keep: Python, and the Go programs
+          # that the Android rules compile. Saved again only when kaly2's dependencies or Bazel settings change
+          path: |
+            ~/.cache/bazelisk
+            ~/.cache/bazel/*/*/external
+            ~/.cache/bazel-tools
+          key: bazel-tools-${{ hashFiles('kaly2/.bazelrc', 'kaly2/.bazelversion', 'kaly2/MODULE.bazel', 'kaly2/MODULE.bazel.lock', 'kaly2/*maven_install.json') }}
+
       # gcloud comes with GitHub's machines and uses the sign-in above
       - name: Fetch files kept out of git
+        id: files
+        background: true
         if: steps.tested.outputs.skip != 'true'
         env:
           BUILD_WEBSITE: ${{ steps.reuse.outputs.build_website }}
@@ -159,6 +210,96 @@ jobs:
           if [ "$BUILD_WEBSITE" = true ]; then
             gcloud storage cp "gs://$BUCKET/public/res.pdf" website/server/public/
           fi
+
+      # Branches get a preview, in this same job (same account) to skip a second job's startup
+      - id: secrets
+        if: github.ref != 'refs/heads/master'
+        uses: google-github-actions/get-secretmanager-secrets@bc9c54b29fdffb8a47776820a7d26e77b379d262 # v3.0.0
+        with:
+          secrets: site_key:${{ secrets.GCP_PROJECT }}/site-key
+
+      # kaly2's preview uses a website that's already built, so it needn't wait for kaly2's image
+      - name: Deploy the preview's website
+        id: preview_website
+        background: true
+        if: github.ref != 'refs/heads/master' && steps.refs.outputs.this == 'kaly2' && steps.reuse.outputs.build_other != 'true'
+        env:
+          DEPLOY: website
+          CLOUDSDK_AUTH_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          SLUG: ${{ steps.refs.outputs.slug }}
+          SITE_KEY: ${{ steps.secrets.outputs.site_key }}
+          OTHER_TAG: ${{ steps.refs.outputs.other_tag }}
+        run: &deploy_preview |
+          # Fails if another branch's preview is deploying at the same moment, so try 3 times
+          cr() {
+            for _ in 1 2 3; do
+              gcloud run "$@" --project "$PROJECT" --region us-central1 --quiet && return
+              sleep 20
+            done
+            return 1
+          }
+          reg="us-central1-docker.pkg.dev/$PROJECT/site"
+          host() { echo "https://$1---$2-$PROJECT_NUMBER.us-central1.run.app"; }
+          # If the other repo has a branch with the same name, the preview uses that branch too
+          if [ "$GITHUB_REPOSITORY" = jatjat/kaly2 ]; then
+            # This kaly2 branch, with a copy of the live website (or its same-named branch)
+            tag="k-$SLUG"; kind=kaly2
+            kaly2_image="$reg/kaly2:$GITHUB_SHA"
+            website_image="$reg/website:$OTHER_TAG"
+          else
+            # This website branch, talking to the live kaly2 (or a copy of its same-named branch)
+            tag="w-$SLUG"; kind=website
+            kaly2_image=$([ "$OTHER_TAG" = master ] || echo "$reg/kaly2:$OTHER_TAG")
+            website_image="$reg/website:$GITHUB_SHA"
+          fi
+          url=$(host "$tag" website-preview)
+          kaly2_url=$([ -n "$kaly2_image" ] && host "$tag" kaly2-preview || echo "https://kaly2-$PROJECT_NUMBER.us-central1.run.app")
+          deploy_kaly2() {
+            if [ -z "$kaly2_image" ]; then return; fi
+            # --max limits the servers of all kaly2 versions together, --max-instances those of one version.
+            # Cloud Run only allows 4 CPUs with at least 2 GiB of memory
+            local size=(--cpu 4 --memory 2Gi --concurrency 5 --max 3 --max-instances 3 --timeout 3600
+              --execution-environment gen2 --port 50051 --use-http2
+              --add-volume name=db,type=ephemeral-disk,size=10Gi --add-volume-mount volume=db,mount-path=/root)
+            # The fixed random seed makes every robot on a kaly2 preview drive the same way
+            cr deploy kaly2-preview --image "$kaly2_image" --tag "$tag" --no-traffic "${size[@]}" \
+              --update-env-vars JAVA_TOOL_OPTIONS=-Dkaly2.seed=1
+          }
+          deploy_website() {
+            # Cloud Run only tells the website over HTTP/2 that a page was closed. Session affinity sends
+            # a page's calls to the website's server that has its robot's stream
+            cr deploy website-preview --image "$website_image" --tag "$tag" --no-traffic --use-http2 --session-affinity --timeout 3600 \
+              --update-env-vars "KALY2_ADDR=$kaly2_url,HTTP2=true"
+            curl -fsS -o /dev/null -H "x-site-key: $SITE_KEY" "$url/"
+            echo "Preview: https://joelathiessen.ca/share/$kind/$SLUG/" | tee -a "$GITHUB_STEP_SUMMARY"
+          }
+          for app in $DEPLOY; do "deploy_$app" & done
+          # Fails if one of the deploys failed
+          for deploy in $(jobs -p); do wait "$deploy"; done
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.tested.outputs.skip != 'true'
+        with:
+          node-version-file: website/.nvmrc
+
+      - name: Install the packages that the preview's tests use
+        id: packages
+        background: true
+        if: github.ref != 'refs/heads/master'
+        run: |
+          npm ci --prefix website --ignore-scripts
+          npm ci --prefix website/e2e --ignore-scripts
+
+      # The browser tests start Chrome themselves, so it's fine if this fails
+      - name: Load Chrome during the build
+        id: warm_chrome
+        background: true
+        if: github.ref != 'refs/heads/master'
+        run: google-chrome --headless --no-sandbox --dump-dom about:blank > /dev/null 2>&1 || true
+
+      - name: Wait for the files
+        wait: [fallback_tools, files]
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         if: steps.reuse.outputs.build_website == 'true'
@@ -190,18 +331,6 @@ jobs:
           npm test
           BUILT_FILES="$(docker exec -w /app/server/dist website-no-kaly2 sh -c 'find * -type f')" npm run test:built || { docker logs website-no-kaly2 --tail=30; exit 1; }
 
-      # Saved again only when kaly2's dependencies or Bazel settings change. The folder external has the
-      # tools that bazel-tools doesn't keep: Python, and the Go programs that the Android rules compile
-      - name: Restore Bazel's tools
-        if: steps.reuse.outputs.build_kaly2 == 'true'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cache/bazelisk
-            ~/.cache/bazel/*/*/external
-            ~/.cache/bazel-tools
-          key: bazel-tools-${{ hashFiles('kaly2/.bazelrc', 'kaly2/.bazelversion', 'kaly2/MODULE.bazel', 'kaly2/MODULE.bazel.lock', 'kaly2/*maven_install.json') }}
-
       # The website's CI doesn't have the key, so it builds kaly2 on GitHub's machine
       - name: Build on BuildBuddy's machines
         id: buildbuddy
@@ -228,16 +357,46 @@ jobs:
         if: steps.reuse.outputs.build_kaly2 == 'true'
         working-directory: kaly2
         env:
-          THIS: ${{ steps.refs.outputs.this }}
+          WARM: ${{ steps.refs.outputs.this == 'kaly2' && github.ref != 'refs/heads/master' }}
+          BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_WARM_KEY }}
         run: |
           mkdir -p ~/.cache/bazel-outputs
           touch "$RUNNER_TEMP/bazel-start"
           # Bazel sends the environment to BuildBuddy. This is what signs CI in to Google
           unset ACTIONS_ID_TOKEN_REQUEST_TOKEN
-          # Its unit tests run in its own CI
+          answer=1
+          if [ "$WARM" = true ]; then
+            answer=0
+            .github/from-warm-machine.sh image image.tar "$RUNNER_TEMP/push-image" || answer=$?
+          fi
+          if [ "$answer" = "$CODE_IS_BROKEN" ]; then exit 1; fi
+          if [ "$answer" = 0 ]; then
+            echo "RUNFILES_DIR=$RUNNER_TEMP/push-image $RUNNER_TEMP/push-image/_main/core/push_image_push.sh" '"$@"' > "$RUNNER_TEMP/push-kaly2"
+            chmod +x "$RUNNER_TEMP/push-kaly2"
+          else
+            # Writes a script that pushes the image. "Push this repo's image" runs it with the registry's address
+            bazel run --config=ci --script_path="$RUNNER_TEMP/push-kaly2" //core:image_push
+          fi
+
+      # Its unit tests run in its own CI
+      - name: Run kaly2's tests
+        id: tests
+        background: true
+        if: steps.reuse.outputs.build_kaly2 == 'true' && steps.refs.outputs.this == 'kaly2'
+        working-directory: kaly2
+        env:
+          WARM: ${{ github.ref != 'refs/heads/master' }}
+          BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_WARM_KEY }}
+        run: |
+          unset ACTIONS_ID_TOKEN_REQUEST_TOKEN
+          if [ "$WARM" = true ]; then
+            answer=0
+            .github/from-warm-machine.sh tests passed.tar "$RUNNER_TEMP/tests-passed" || answer=$?
+            if [ "$answer" = 0 ]; then exit 0; fi
+            if [ "$answer" = "$CODE_IS_BROKEN" ]; then exit 1; fi
+          fi
           # The Android app uses the SDK that comes with GitHub's machines
-          if [ "$THIS" = kaly2 ]; then bazel test --config=ci //... //app:tests //app:kaly2; fi
-          bazel run --config=ci //core:image_load
+          bazel test --config=ci //... //app:tests //app:kaly2
           # Bazel marks the outputs it used; keep only those, so the saved cache doesn't keep growing
           find ~/.cache/bazel-outputs -type f ! -newer "$RUNNER_TEMP/bazel-start" -delete
 
@@ -245,84 +404,72 @@ jobs:
         if: steps.tested.outputs.skip != 'true'
         env:
           IMG: ${{ steps.refs.outputs.this }}
-          SLUG: ${{ steps.refs.outputs.slug }}
           OTHER: ${{ steps.refs.outputs.other }}
           OTHER_TAG: ${{ steps.refs.outputs.other_tag }}
           BUILT_OTHER: ${{ steps.reuse.outputs.build_other }}
         run: |
           reg="us-central1-docker.pkg.dev/$PROJECT/site"
-          # The branch tag lets the other repo's CI reuse this image for a same-named branch
-          tag=$([ "$GITHUB_REF" = refs/heads/master ] && echo master || echo "branch-$SLUG")
-          for t in "$GITHUB_SHA" "$tag"; do
-            docker tag "$IMG:local" "$reg/$IMG:$t"
-            docker push -q "$reg/$IMG:$t"
-          done
+          push_image() {
+            local app=$1
+            shift
+            if [ "$app" = kaly2 ]; then
+              local tags=()
+              for t in "$@"; do tags+=(--tag "$t"); done
+              "$RUNNER_TEMP/push-kaly2" --repository "$reg/kaly2" "${tags[@]}"
+            else
+              for t in "$@"; do
+                docker tag "$app:local" "$reg/$app:$t"
+                docker push -q "$reg/$app:$t"
+              done
+            fi
+          }
+          push_image "$IMG" "$GITHUB_SHA"
           # A same-named branch of the other repo built here goes up too, for the preview
           if [ "$BUILT_OTHER" = true ] && [ "$OTHER_TAG" != master ]; then
-            docker tag "$OTHER:local" "$reg/$OTHER:$OTHER_TAG"
-            docker push -q "$reg/$OTHER:$OTHER_TAG"
+            push_image "$OTHER" "$OTHER_TAG"
           fi
 
-      # Branches get a preview, in this same job (same account) to skip a second job's startup
-      - id: secrets
-        if: github.ref != 'refs/heads/master'
-        uses: google-github-actions/get-secretmanager-secrets@bc9c54b29fdffb8a47776820a7d26e77b379d262 # v3.0.0
-        with:
-          secrets: site_key:${{ secrets.GCP_PROJECT }}/site-key
+      # The branch tag lets the other repo's CI reuse this image for a same-named branch
+      - name: Name the image after its branch
+        id: branch_tag
+        background: true
+        if: steps.tested.outputs.skip != 'true'
+        env:
+          IMG: ${{ steps.refs.outputs.this }}
+          SLUG: ${{ steps.refs.outputs.slug }}
+        run: |
+          image="us-central1-docker.pkg.dev/$PROJECT/site/$IMG"
+          tag=$([ "$GITHUB_REF" = refs/heads/master ] && echo master || echo "branch-$SLUG")
+          docker buildx imagetools create --prefer-index=false --tag "$image:$tag" "$image:$GITHUB_SHA"
 
-      - name: Deploy a preview and test it
+      - name: Wait for the Cloud Run CLI
+        wait: [warm_cli]
+
+      - name: Deploy a preview
         id: preview
         if: github.ref != 'refs/heads/master'
         env:
+          DEPLOY: ${{ steps.refs.outputs.this == 'kaly2' && steps.reuse.outputs.build_other != 'true' && 'kaly2' || 'kaly2 website' }}
+          CLOUDSDK_AUTH_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
           SLUG: ${{ steps.refs.outputs.slug }}
           SITE_KEY: ${{ steps.secrets.outputs.site_key }}
           OTHER_TAG: ${{ steps.refs.outputs.other_tag }}
-        run: |
-          # Fails if another branch's preview is deploying at the same moment, so try 3 times
-          cr() {
-            for _ in 1 2 3; do
-              gcloud run "$@" --project "$PROJECT" --region us-central1 --quiet && return
-              sleep 20
-            done
-            return 1
-          }
-          reg="us-central1-docker.pkg.dev/$PROJECT/site"
-          host() { echo "https://$1---$2-$PROJECT_NUMBER.us-central1.run.app"; }
-          # --max limits the servers of all kaly2 versions together, --max-instances those of one version.
-          # Cloud Run only allows 4 CPUs with at least 2 GiB of memory
-          size=(--cpu 4 --memory 2Gi --concurrency 5 --max 3 --max-instances 3 --timeout 3600
-            --execution-environment gen2 --port 50051 --use-http2
-            --add-volume name=db,type=ephemeral-disk,size=10Gi --add-volume-mount volume=db,mount-path=/root)
-          # The fixed random seed makes every robot on a kaly2 preview drive the same way
-          robot=(--update-env-vars JAVA_TOOL_OPTIONS=-Dkaly2.seed=1)
-          # If the other repo has a branch with the same name, the preview uses that branch too
-          if [ "$GITHUB_REPOSITORY" = jatjat/kaly2 ]; then
-            # This kaly2 branch, with a copy of the live website (or its same-named branch)
-            tag="k-$SLUG"; kind=kaly2
-            cr deploy kaly2-preview --image "$reg/kaly2:$GITHUB_SHA" --tag "$tag" --no-traffic "${size[@]}" "${robot[@]}"
-            kaly2_url=$(host "$tag" kaly2-preview)
-            website_image="$reg/website:$OTHER_TAG"
-          else
-            # This website branch, talking to the live kaly2 (or a copy of its same-named branch)
-            tag="w-$SLUG"; kind=website
-            if [ "$OTHER_TAG" = master ]; then
-              kaly2_url="https://kaly2-$PROJECT_NUMBER.us-central1.run.app"
-            else
-              cr deploy kaly2-preview --image "$reg/kaly2:$OTHER_TAG" --tag "$tag" --no-traffic "${size[@]}" "${robot[@]}"
-              kaly2_url=$(host "$tag" kaly2-preview)
-            fi
-            website_image="$reg/website:$GITHUB_SHA"
-          fi
-          # Cloud Run only tells the website over HTTP/2 that a page was closed. Session affinity sends
-          # a page's calls to the website's server that has its robot's stream
-          cr deploy website-preview --image "$website_image" --tag "$tag" --no-traffic --use-http2 --session-affinity --timeout 3600 \
-            --update-env-vars "KALY2_ADDR=$kaly2_url,HTTP2=true"
-          url=$(host "$tag" website-preview)
-          curl -fsS -o /dev/null -H "x-site-key: $SITE_KEY" "$url/"
-          npm ci --prefix website --ignore-scripts
-          node website/ci/robot-demo-test.mjs "$url"
-          echo "Preview: https://joelathiessen.ca/share/$kind/$SLUG/" | tee -a "$GITHUB_STEP_SUMMARY"
-          echo "url=$url" >> "$GITHUB_OUTPUT"
+        run: *deploy_preview
+
+      - name: Wait for the preview's website
+        wait: [preview_website]
+
+      - name: Wait for the packages
+        wait: [packages]
+
+      - name: Test the preview's robot
+        id: robot
+        background: true
+        if: github.ref != 'refs/heads/master'
+        env:
+          SITE_KEY: ${{ steps.secrets.outputs.site_key }}
+          URL: ${{ steps.preview.outputs.url }}
+        run: node website/ci/robot-demo-test.mjs "$URL"
 
       # Playwright uses the Chrome that's already installed on GitHub's machines
       - name: Use the preview in a browser
@@ -331,46 +478,10 @@ jobs:
         env:
           SITE_KEY: ${{ steps.secrets.outputs.site_key }}
           SITE_URL: ${{ steps.preview.outputs.url }}/
-        run: |
-          npm ci --ignore-scripts
-          npm test
+        run: npm test -- --workers=3 --fully-parallel
 
-      # The Android tests are skipped if this branch only changes files that the Android app doesn't use
-      - name: See if the Android app could have changed
-        id: app
-        if: steps.refs.outputs.this == 'kaly2' && steps.tested.outputs.skip != 'true'
-        working-directory: kaly2
-        run: |
-          git fetch --quiet --depth 1 origin master
-          if [ "$GITHUB_REF" != refs/heads/master ] &&
-            git diff --quiet FETCH_HEAD HEAD -- app core '*.bazel' '*.json' .bazelrc .bazelversion MODULE.bazel.lock ':!*/src/test' &&
-            git diff --quiet -G 'emulator|Android' FETCH_HEAD HEAD -- .github; then
-            echo "It's the same as master's"
-          else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Let the emulator use the machine's virtualization
-        if: steps.app.outputs.changed == 'true'
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-
-      # Android 17 needs newer Android tools than GitHub's machines have:
-      # https://github.com/actions/runner-images/issues/14484
-      - name: Test the Android app on an emulator
-        if: steps.app.outputs.changed == 'true'
-        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
-        with:
-          working-directory: kaly2
-          api-level: 36
-          arch: x86_64
-          profile: pixel_7
-          cores: 4
-          ram-size: 4096M
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -packet-streamer-endpoint default
-          script: env -u ACTIONS_ID_TOKEN_REQUEST_TOKEN bazel test --config=ci //app:emulator_tests
+      - name: Wait for the other tests
+        wait: [robot, tests, branch_tag]
 
       # Not if it was tested with the other repo's branch, which master doesn't have yet
       - name: Remember that these files passed
@@ -382,10 +493,183 @@ jobs:
           tested="$image:tested-$(git -C "$THIS" rev-parse 'HEAD^{tree}')"
           docker buildx imagetools create --prefer-index=false --tag "$tested" "$image:$GITHUB_SHA"
 
+  # The emulated phone uses all of a machine's CPUs, so this job has a machine of its own. New branches
+  # can only use the GitHub caches that master saved, so this job always runs on master
+  android:
+    name: Test the Android app
+    if: github.repository == 'jatjat/kaly2' && github.event_name != 'delete'
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: android-${{ github.repository }}-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+    steps:
+      # The first steps start before it's known if the Android app could have changed. If it couldn't,
+      # what they fetch isn't used
+      - name: Let the emulator use the machine's virtualization
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      # These folders are in memory instead of on the disk. The rest of the phone's folder stays on the disk,
+      # because the emulator checks that there's enough room on it
+      - name: Make room for the phone in memory
+        env:
+          MAX_SNAPSHOT: 5G
+          MAX_ANDROID_IMAGE: 6G
+          MAX_PHONE_TEST: 2G
+        run: |
+          in_memory() {
+            mkdir -p "$2"
+            sudo mount -t tmpfs -o "size=$1,uid=$(id -u),gid=$(id -g)" tmpfs "$2"
+          }
+          in_memory "$MAX_SNAPSHOT" "$HOME/.android/avd/test.avd/snapshots"
+          in_memory "$MAX_ANDROID_IMAGE" "$ANDROID_HOME/system-images/android-36"
+          in_memory "$MAX_PHONE_TEST" "$RUNNER_TEMP/phone-test.runfiles"
+      - name: Restore the emulator and full system image
+        id: phone
+        background: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: &phone_cache
+          path: |
+            /usr/local/lib/android/sdk/emulator
+            /usr/local/lib/android/sdk/system-images/android-36/aosp_atd
+          key: emulator-and-system-images-android-36-aosp_atd-x86_64-headless-settings-v3
+      - name: Restore the clean Android snapshot
+        id: device
+        background: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: &device_cache
+          path: ~/.android/avd
+          key: clean-phone-android-36-aosp_atd-x86_64-540x1200-settings-v14
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: kaly2
+          persist-credentials: false
+      - name: Build the phone test on a warm BuildBuddy machine
+        id: build
+        background: true
+        # If this fails, "Test the app once the phone is ready" builds the test on GitHub's machine
+        continue-on-error: true
+        working-directory: kaly2
+        env:
+          BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_WARM_KEY }}
+        run: .github/warm-machine.sh phone
+      # Java, Python and the libraries that the phone test runs with. Their checksum is in the cache's name
+      - name: See which of the phone test's tools are cached
+        id: known_tools
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/phone-test.runfiles
+          key: phone-test-tools-${{ runner.arch }}-
+          restore-keys: phone-test-tools-${{ runner.arch }}-
+          lookup-only: true
+      - name: Restore the phone test's tools
+        id: test_tools
+        background: true
+        if: steps.known_tools.outputs.cache-matched-key != ''
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/phone-test.runfiles
+          key: ${{ steps.known_tools.outputs.cache-matched-key }}
+      # The Android tests are skipped if this branch only changes files that the Android app doesn't use
+      - name: See if the Android app could have changed
+        id: app
+        working-directory: kaly2
+        run: |
+          git fetch --quiet --depth 1 origin master
+          if [ "$GITHUB_REF" != refs/heads/master ] &&
+            git diff --quiet FETCH_HEAD HEAD -- app core '*.bazel' '*.json' .bazelrc .bazelversion MODULE.bazel.lock ':!*/src/test' &&
+            git diff --quiet FETCH_HEAD HEAD -- '.github/*.sh' &&
+            git diff --quiet -G 'emulator|Android' FETCH_HEAD HEAD -- .github; then
+            echo "It's the same as master's"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Test the app once the phone is ready
+        id: android_test
+        background: true
+        env:
+          TOOLS_CACHE: ${{ steps.known_tools.outputs.cache-matched-key }}
+          BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_WARM_KEY }}
+          KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
+        if: steps.app.outputs.changed == 'true'
+        working-directory: kaly2
+        run: |
+          trap 'touch "$RUNNER_TEMP/tests-ran"' EXIT
+          unset ACTIONS_ID_TOKEN_REQUEST_TOKEN
+          answer=0
+          .github/get-phone-test.sh "${TOOLS_CACHE##*-}" || answer=$?
+          if [ "$answer" = 0 ]; then
+            .github/wait-for-phone.sh "$RUNNER_TEMP"
+          elif [ "$answer" = "$CODE_IS_BROKEN" ]; then
+            echo "::error::The phone test doesn't build. The step that builds it has the errors"
+            exit 1
+          else
+            echo "::warning::BuildBuddy's warm machine didn't build the phone test, so this machine does"
+            key="x-buildbuddy-api-key=$KEY"
+            echo "common:ci --config=buildbuddy --remote_header=$key --bes_header=$key" >> ~/.bazelrc
+            # Bazel's compilers run on BuildBuddy's machines, so their folders of links aren't needed here
+            bazel test --config=ci --nobuild_runfile_links --nocache_test_results --test_output=all \
+              --run_under="$PWD/.github/wait-for-phone.sh $RUNNER_TEMP" //app:emulator_tests
+          fi
+      - name: Wait for Android
+        wait: [phone, device]
+      - name: Boot the phone and keep it running until the test finishes
+        id: emulator
+        background: true
+        if: steps.app.outputs.changed == 'true'
+        working-directory: kaly2
+        env:
+          PHONE_CACHED: ${{ steps.phone.outputs.cache-hit }}
+        run: bash .github/emulator.sh
+      - name: Wait for the phone test's tools
+        wait: [test_tools]
+      - name: Say that the phone test's tools are there
+        run: touch "$RUNNER_TEMP/tools-restored"
+      - name: Wait for the Android test
+        wait: [android_test, emulator]
+      - name: See if the phone test needed other tools than the cached ones
+        id: new_tools
+        run: |
+          if [ -e "$RUNNER_TEMP/new-tools" ]; then echo "checksum=$(cat "$RUNNER_TEMP/new-tools")" >> "$GITHUB_OUTPUT"; fi
+      - name: Save the phone test's tools
+        if: steps.new_tools.outputs.checksum != ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/phone-test.runfiles
+          key: phone-test-tools-${{ runner.arch }}-${{ steps.new_tools.outputs.checksum }}
+      - name: Save the emulator and system image
+        if: steps.app.outputs.changed == 'true' && steps.phone.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: *phone_cache
+      - name: Save the clean Android snapshot
+        if: steps.app.outputs.changed == 'true' && steps.device.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: *device_cache
+
+  # A new branch's first build continues on copies of master's BuildBuddy machines. This job saves the ones
+  # that build kaly2's image and run its tests. The Android job saves the one that builds the phone test
+  warm-machines:
+    name: Keep warm BuildBuddy machines for new branches
+    if: github.repository == 'jatjat/kaly2' && github.ref == 'refs/heads/master' && github.event_name != 'delete'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and test master on them
+        env:
+          BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_WARM_KEY }}
+        run: |
+          for what in image tests; do .github/warm-machine.sh "$what" & done
+          # Fails if one of the machines failed
+          for machine in $(jobs -p); do wait "$machine"; done
+
   deploy:
     name: Deploy to Cloud Run
-    needs: test-together
-    if: github.ref == 'refs/heads/master' && github.event_name != 'delete'
+    # Doesn't deploy if one of these jobs failed. The website's CI skips the Android job, and still deploys
+    needs: [test-together, android]
+    if: "!failure() && !cancelled() && github.ref == 'refs/heads/master' && github.event_name != 'delete'"
     runs-on: ubuntu-24.04
     concurrency:
       group: deploy-${{ github.repository }}
