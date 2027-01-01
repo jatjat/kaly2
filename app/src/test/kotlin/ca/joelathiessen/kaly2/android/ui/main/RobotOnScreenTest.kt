@@ -1,5 +1,6 @@
 package ca.joelathiessen.kaly2.android.ui.main
 
+import android.os.Looper
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import ca.joelathiessen.kaly2.android.FakeBluetoothDevice
@@ -11,7 +12,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.time.Duration
 
 /** This is one long test, because two would run in the same process and share a robot. */
 @RunWith(RobolectricTestRunner::class)
@@ -19,6 +22,7 @@ import org.robolectric.annotation.Config
 class RobotOnScreenTest {
     private val POSITIONS_AFTER_ROTATING = 5
     private val TRIES_WHILE_OFF = 5
+    private val SECONDS_UNTIL_LOST = 5L
 
     private fun ActivityScenario<MainActivity>.message(): String {
         var text = ""
@@ -54,6 +58,9 @@ class RobotOnScreenTest {
             scenario.clear()
             robot.waitForConnectionTries(TRIES_WHILE_OFF)
             assertEquals("the robot is off", "waiting", scenario.message())
+            // Android's clock stands still in this test, so this moves it forward
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(SECONDS_UNTIL_LOST))
+            assertEquals("Lost the robot. Trying to connect again…", scenario.message())
 
             robot.switchOn()
             scenario.waitForPosition("its position after it's back on")
