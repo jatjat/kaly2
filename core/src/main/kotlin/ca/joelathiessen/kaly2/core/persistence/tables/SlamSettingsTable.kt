@@ -1,9 +1,9 @@
 package ca.joelathiessen.kaly2.core.persistence.tables
 
-import org.jetbrains.exposed.dao.LongIdTable
+import org.jetbrains.exposed.v1.core.dao.id.LongIdTable
 
 object SlamSettingsTable : LongIdTable("slam_settings") {
-    val sessionHistory = reference("sessionHistory", SessionHistoryTable)
+    val sessionHistory = reference("session_history", SessionHistoryTable)
 
     val itrNum = long("itr_num")
     val numParticles = integer("num_particles")

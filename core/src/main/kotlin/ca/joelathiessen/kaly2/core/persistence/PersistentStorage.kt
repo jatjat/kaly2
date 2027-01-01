@@ -13,10 +13,10 @@ import ca.joelathiessen.kaly2.core.persistence.tables.ObstacleTable
 import ca.joelathiessen.kaly2.core.persistence.tables.RobotEntity
 import ca.joelathiessen.kaly2.core.persistence.tables.RobotTable
 import ca.joelathiessen.kaly2.core.persistence.tables.SlamSettingsTable
-import org.jetbrains.exposed.sql.Database
-import org.jetbrains.exposed.sql.SchemaUtils.create
-import org.jetbrains.exposed.sql.SchemaUtils.drop
-import org.jetbrains.exposed.sql.transactions.transaction
+import org.jetbrains.exposed.v1.jdbc.Database
+import org.jetbrains.exposed.v1.jdbc.SchemaUtils.create
+import org.jetbrains.exposed.v1.jdbc.SchemaUtils.drop
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.joda.time.DateTime
 
 class PersistentStorage(

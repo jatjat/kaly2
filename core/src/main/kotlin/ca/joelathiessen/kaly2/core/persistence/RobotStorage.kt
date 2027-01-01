@@ -17,11 +17,15 @@ import ca.joelathiessen.kaly2.core.server.SlamSettings
 import ca.joelathiessen.kaly2.core.slam.Particle
 import ca.joelathiessen.kaly2.core.subconscious.SimPilotPoses
 import lejos.robotics.navigation.Pose
-import org.jetbrains.exposed.dao.EntityID
-import org.jetbrains.exposed.sql.and
-import org.jetbrains.exposed.sql.insert
-import org.jetbrains.exposed.sql.select
-import org.jetbrains.exposed.sql.transactions.transaction
+import org.jetbrains.exposed.v1.core.SortOrder
+import org.jetbrains.exposed.v1.core.and
+import org.jetbrains.exposed.v1.core.dao.id.EntityID
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.core.greaterEq
+import org.jetbrains.exposed.v1.core.lessEq
+import org.jetbrains.exposed.v1.jdbc.insert
+import org.jetbrains.exposed.v1.jdbc.selectAll
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.sql.Connection
 import java.sql.DriverManager
 import java.sql.PreparedStatement
@@ -108,7 +112,7 @@ class RobotStorage(
         }
     }
 
-    private val itrStr = "insert into iterations(sessionHistory, itr_num, itr_time, " +
+    private val itrStr = "insert into iterations(session_history, itr_num, itr_time, " +
             "slam_pose_x, slam_pose_y, slam_pose_heading, " +
             "real_pose_x, real_pose_y, real_pose_heading, " +
             "odo_pose_x, odo_pose_y, odo_pose_heading, " +
@@ -254,8 +258,9 @@ class RobotStorage(
     }
 
     fun getSettings(): List<SlamSettings> = transaction {
-        SlamSettingsTable.select { SlamSettingsTable.sessionHistory eq EntityID(sid, SessionHistoryTable) }
-            .orderBy(SlamSettingsTable.id)
+        SlamSettingsTable.selectAll()
+            .where { SlamSettingsTable.sessionHistory eq EntityID(sid, SessionHistoryTable) }
+            .orderBy(SlamSettingsTable.id to SortOrder.ASC)
             .map { SlamSettings(it[SlamSettingsTable.numParticles], it[SlamSettingsTable.sensorAngVar], it[SlamSettingsTable.sensorDistVar]) }
     }
 
@@ -271,8 +276,9 @@ class RobotStorage(
     }
 
     fun getTurns(actorName: String): List<ActorTurns> = transaction {
-        ActorTurnsTable.select { ActorTurnsTable.sessionHistory eq EntityID(sid, SessionHistoryTable) }
-            .orderBy(ActorTurnsTable.id)
+        ActorTurnsTable.selectAll()
+            .where { ActorTurnsTable.sessionHistory eq EntityID(sid, SessionHistoryTable) }
+            .orderBy(ActorTurnsTable.id to SortOrder.ASC)
             .filter { it[ActorTurnsTable.actor] == actorName }
             .map { ActorTurns(it[ActorTurnsTable.msgs].split(",").filter { name -> name.isNotEmpty() }, it[ActorTurnsTable.times]) }
     }
@@ -294,15 +300,17 @@ class RobotStorage(
 
             val allItrs = IterationTable
                 .innerJoin(SessionHistoryTable)
-                .select { IterationTable.sessionHistory eq sessionHistory.id }
-                .orderBy(IterationTable.itrNum, false)
+                .selectAll()
+                .where { IterationTable.sessionHistory eq sessionHistory.id }
+                .orderBy(IterationTable.itrNum to SortOrder.DESC)
                 .toList()
 
             allItrs.forEach {
                 val foundNMeasurements = MeasurementTable
                     .innerJoin(IterationTable)
-                    .select { MeasurementTable.iteration eq it[IterationTable.id] }
-                    .orderBy(MeasurementTable.mesNum)
+                    .selectAll()
+                    .where { MeasurementTable.iteration eq it[IterationTable.id] }
+                    .orderBy(MeasurementTable.mesNum to SortOrder.ASC)
                     .toList()
 
                 val itrOdoHeading = it[IterationTable.odoPoseHeading]
@@ -377,21 +385,30 @@ class RobotStorage(
             val sessionHistory = SessionHistoryEntity.findById(sid)!!
             val robot = sessionHistory.robot
 
+            val fromItr = firstItr
+            val toItr = lastItr
             val allItrs = IterationTable
                     .innerJoin(SessionHistoryTable)
-                    .select {
-                        (IterationTable.sessionHistory eq sessionHistory.id)
-                            .and(IterationTable.itrNum greaterEq firstItr)
-                            .and(IterationTable.itrNum lessEq lastItr)
+                    .selectAll()
+                    .where {
+                        var matches = IterationTable.sessionHistory eq sessionHistory.id
+                        if (fromItr != null) {
+                            matches = matches and (IterationTable.itrNum greaterEq fromItr)
+                        }
+                        if (toItr != null) {
+                            matches = matches and (IterationTable.itrNum lessEq toItr)
+                        }
+                        matches
                     }
-                    .orderBy(IterationTable.itrNum, false)
+                    .orderBy(IterationTable.itrNum to SortOrder.DESC)
                     .toList()
 
             allItrs.forEach {
                 val foundNMeasurements = MeasurementTable
                         .innerJoin(IterationTable)
-                        .select { MeasurementTable.iteration eq it[IterationTable.id] }
-                        .orderBy(MeasurementTable.mesNum)
+                        .selectAll()
+                        .where { MeasurementTable.iteration eq it[IterationTable.id] }
+                        .orderBy(MeasurementTable.mesNum to SortOrder.ASC)
                         .toList()
 
                 val itrOdoHeading = it[IterationTable.odoPoseHeading]
@@ -429,7 +446,8 @@ class RobotStorage(
 
                 val foundParticles = ParticleTable
                         .innerJoin(IterationTable)
-                        .select { ParticleTable.iteration eq it[IterationTable.id] }
+                        .selectAll()
+                        .where { ParticleTable.iteration eq it[IterationTable.id] }
                         .toList()
                 val particles = foundParticles.map {
                     val x = it[ParticleTable.x]
@@ -441,7 +459,8 @@ class RobotStorage(
 
                 val foundFeatures = FeatureTable
                         .innerJoin(IterationTable)
-                        .select { FeatureTable.iteration eq it[IterationTable.id] }
+                        .selectAll()
+                        .where { FeatureTable.iteration eq it[IterationTable.id] }
                         .toList()
                 val features = foundFeatures.map {
                     val sensorX = it[FeatureTable.sensorX]

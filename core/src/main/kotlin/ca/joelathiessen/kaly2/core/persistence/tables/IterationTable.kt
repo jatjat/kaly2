@@ -1,12 +1,12 @@
 package ca.joelathiessen.kaly2.core.persistence.tables
 
-import org.jetbrains.exposed.dao.EntityID
-import org.jetbrains.exposed.dao.LongEntity
-import org.jetbrains.exposed.dao.LongEntityClass
-import org.jetbrains.exposed.dao.LongIdTable
+import org.jetbrains.exposed.v1.core.dao.id.EntityID
+import org.jetbrains.exposed.v1.core.dao.id.LongIdTable
+import org.jetbrains.exposed.v1.dao.LongEntity
+import org.jetbrains.exposed.v1.dao.LongEntityClass
 
 object IterationTable : LongIdTable("iterations") {
-    val sessionHistory = reference("sessionHistory", SessionHistoryTable)
+    val sessionHistory = reference("session_history", SessionHistoryTable)
 
     val itrNum = long("itr_num")
     val itrTime = long("itr_time")

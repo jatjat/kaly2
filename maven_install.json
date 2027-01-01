@@ -4,15 +4,19 @@
     "com.github.salomonbrys.kotson:kotson": 282299626,
     "com.google.code.gson:gson": 266105453,
     "com.google.protobuf:protobuf-javalite": -902381704,
-    "com.h2database:h2": -2080821441,
+    "com.h2database:h2": 867138720,
     "gov.nist.math:jama": -1827200733,
     "io.grpc:grpc-api": -25798166,
     "io.grpc:grpc-okhttp": -70951080,
     "io.grpc:grpc-protobuf-lite": -176161004,
     "io.grpc:grpc-stub": 579146830,
-    "joda-time:joda-time": -187295576,
+    "joda-time:joda-time": -237672217,
     "junit:junit": 1849086067,
     "mysql:mysql-connector-java": 1297911093,
+    "org.jetbrains.exposed:exposed-core": -2093582515,
+    "org.jetbrains.exposed:exposed-dao": 2059031568,
+    "org.jetbrains.exposed:exposed-jdbc": -1009685591,
+    "org.jetbrains.exposed:exposed-jodatime": 1765326333,
     "org.jetbrains.kotlin:kotlin-reflect": -1806966424,
     "org.jetbrains.kotlin:kotlin-runtime": 2125520387,
     "org.jetbrains.kotlin:kotlin-stdlib": -84985713,
@@ -21,7 +25,6 @@
     "org.jetbrains.kotlin:kotlin-stdlib-jdk8": -1866530563,
     "org.mockito.kotlin:mockito-kotlin": 1543031337,
     "org.mockito:mockito-core": 2031228378,
-    "org.slf4j:slf4j-api": 334857218,
     "repositories": -1949687017
   },
   "__RESOLVED_ARTIFACTS_HASH": {
@@ -35,7 +38,7 @@
     "com.google.guava:listenablefuture": 1079558157,
     "com.google.j2objc:j2objc-annotations": -1008747351,
     "com.google.protobuf:protobuf-javalite": -956194708,
-    "com.h2database:h2": -1239839677,
+    "com.h2database:h2": 1660949213,
     "com.squareup.okio:okio": -503586123,
     "com.squareup.okio:okio-jvm": 1804946296,
     "gov.nist.math:jama": 1887634524,
@@ -47,17 +50,24 @@
     "io.grpc:grpc-stub": 1098344526,
     "io.grpc:grpc-util": -1755589308,
     "io.perfmark:perfmark-api": -1795841558,
-    "joda-time:joda-time": 1444653929,
+    "joda-time:joda-time": -2103833388,
     "junit:junit": -643342642,
     "mysql:mysql-connector-java": 394274383,
     "net.bytebuddy:byte-buddy": 858364056,
     "net.bytebuddy:byte-buddy-agent": -433855907,
     "org.codehaus.mojo:animal-sniffer-annotations": 923208762,
     "org.hamcrest:hamcrest-core": 649657847,
+    "org.jetbrains.exposed:exposed-core": -1695000152,
+    "org.jetbrains.exposed:exposed-dao": 532458938,
+    "org.jetbrains.exposed:exposed-jdbc": -1996465369,
+    "org.jetbrains.exposed:exposed-jodatime": -152738808,
+    "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm": -1691428,
+    "org.jetbrains.kotlinx:kotlinx-datetime-jvm": 660433046,
+    "org.jetbrains:annotations": -1663747638,
     "org.jspecify:jspecify": -109882726,
     "org.mockito.kotlin:mockito-kotlin": -1708556153,
     "org.mockito:mockito-core": 869067950,
-    "org.slf4j:slf4j-api": 78054556
+    "org.slf4j:slf4j-api": -749495182
   },
   "artifacts": {
     "com.github.salomonbrys.kotson:kotson": {
@@ -122,9 +132,9 @@
     },
     "com.h2database:h2": {
       "shasums": {
-        "jar": "0a05f4a0d5b85840148aadce63a423b5d3c36ef44756389b4faad08d2733faf5"
+        "jar": "29b70e427cc1c40cdc376283adbb0cc62853073797bb5fe5761f81fe73d57ce0"
       },
-      "version": "1.4.196"
+      "version": "2.4.240"
     },
     "com.squareup.okio:okio": {
       "shasums": {
@@ -194,9 +204,9 @@
     },
     "joda-time:joda-time": {
       "shasums": {
-        "jar": "b049a43c1057942e6acfbece008e4949b2e35d1658d0c8e06f4485397e2fa4e7"
+        "jar": "035f145e2f7a47e6eee02e4ff488c1a9a28c0d61dadd69861662039b9e88ca2a"
       },
-      "version": "2.9.9"
+      "version": "2.15.1"
     },
     "junit:junit": {
       "shasums": {
@@ -234,6 +244,48 @@
       },
       "version": "1.3"
     },
+    "org.jetbrains.exposed:exposed-core": {
+      "shasums": {
+        "jar": "b6468ae36e60a6d83ac52a2e391e7f606101ea5559ac19270605439bcde19957"
+      },
+      "version": "1.6.2"
+    },
+    "org.jetbrains.exposed:exposed-dao": {
+      "shasums": {
+        "jar": "183f7b534ffb0fa7ae87d12c52c52acbda7650e931367841cf328ae284838185"
+      },
+      "version": "1.6.2"
+    },
+    "org.jetbrains.exposed:exposed-jdbc": {
+      "shasums": {
+        "jar": "6bd8887cec297c9b332364f05bb3408d9d530d8af6a31a67201953db081dc3fc"
+      },
+      "version": "1.6.2"
+    },
+    "org.jetbrains.exposed:exposed-jodatime": {
+      "shasums": {
+        "jar": "67171e9d6ed14d0a3bd558d01274c8dd99ceeaa9d9a044106e1117f5c8e1aeee"
+      },
+      "version": "1.6.2"
+    },
+    "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm": {
+      "shasums": {
+        "jar": "d1d75aa01dffbb4d1c520e67e4c4e7f5f6174718e7cb4632412503f2f0e604fa"
+      },
+      "version": "1.11.0"
+    },
+    "org.jetbrains.kotlinx:kotlinx-datetime-jvm": {
+      "shasums": {
+        "jar": "cf9cdf7b3074044657a1a80bc1bb5280b58545a967ac7fe42b1aa3cf93305714"
+      },
+      "version": "0.7.1-0.6.x-compat"
+    },
+    "org.jetbrains:annotations": {
+      "shasums": {
+        "jar": "7b0f19724082cbfcbc66e5abea2b9bc92cf08a1ea11e191933ed43801eb3cd05"
+      },
+      "version": "23.0.0"
+    },
     "org.jspecify:jspecify": {
       "shasums": {
         "jar": "070d75f261fe4c5b8202508366715f7f2d4660f88c8ef7e6d3575e48c9683b66"
@@ -254,9 +306,9 @@
     },
     "org.slf4j:slf4j-api": {
       "shasums": {
-        "jar": "18c4a0095d5c1da6b817592e767bb23d29dd2f560ad74df75ff3961dbde25b79"
+        "jar": "0818930dc8d7debb403204611691da58e49d42c50b6ffcfdce02dadb7c3c2b6c"
       },
-      "version": "1.7.25"
+      "version": "2.0.9"
     }
   },
   "dependencies": {
@@ -322,6 +374,25 @@
     ],
     "junit:junit": [
       "org.hamcrest:hamcrest-core"
+    ],
+    "org.jetbrains.exposed:exposed-core": [
+      "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm",
+      "org.jetbrains.kotlinx:kotlinx-datetime-jvm",
+      "org.slf4j:slf4j-api"
+    ],
+    "org.jetbrains.exposed:exposed-dao": [
+      "org.jetbrains.exposed:exposed-core",
+      "org.jetbrains.exposed:exposed-jdbc"
+    ],
+    "org.jetbrains.exposed:exposed-jdbc": [
+      "org.jetbrains.exposed:exposed-core"
+    ],
+    "org.jetbrains.exposed:exposed-jodatime": [
+      "joda-time:joda-time",
+      "org.jetbrains.exposed:exposed-core"
+    ],
+    "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm": [
+      "org.jetbrains:annotations"
     ],
     "org.mockito.kotlin:mockito-kotlin": [
       "org.mockito:mockito-core"
@@ -395,34 +466,57 @@
       "org.h2.command",
       "org.h2.command.ddl",
       "org.h2.command.dml",
+      "org.h2.command.query",
       "org.h2.compress",
       "org.h2.constraint",
       "org.h2.engine",
       "org.h2.expression",
+      "org.h2.expression.aggregate",
+      "org.h2.expression.analysis",
+      "org.h2.expression.condition",
+      "org.h2.expression.function",
+      "org.h2.expression.function.table",
       "org.h2.fulltext",
       "org.h2.index",
       "org.h2.jdbc",
+      "org.h2.jdbc.meta",
       "org.h2.jdbcx",
       "org.h2.jmx",
       "org.h2.message",
+      "org.h2.mode",
       "org.h2.mvstore",
       "org.h2.mvstore.cache",
       "org.h2.mvstore.db",
       "org.h2.mvstore.rtree",
+      "org.h2.mvstore.tx",
       "org.h2.mvstore.type",
       "org.h2.result",
       "org.h2.schema",
       "org.h2.security",
+      "org.h2.security.auth",
+      "org.h2.security.auth.impl",
       "org.h2.server",
       "org.h2.server.pg",
       "org.h2.server.web",
       "org.h2.store",
       "org.h2.store.fs",
+      "org.h2.store.fs.async",
+      "org.h2.store.fs.disk",
+      "org.h2.store.fs.encrypt",
+      "org.h2.store.fs.mem",
+      "org.h2.store.fs.niomapped",
+      "org.h2.store.fs.niomem",
+      "org.h2.store.fs.rec",
+      "org.h2.store.fs.retry",
+      "org.h2.store.fs.split",
+      "org.h2.store.fs.zip",
       "org.h2.table",
       "org.h2.tools",
-      "org.h2.upgrade",
       "org.h2.util",
-      "org.h2.value"
+      "org.h2.util.geometry",
+      "org.h2.util.json",
+      "org.h2.value",
+      "org.h2.value.lob"
     ],
     "com.squareup.okio:okio-jvm": [
       "okio",
@@ -567,6 +661,70 @@
       "org.hamcrest.core",
       "org.hamcrest.internal"
     ],
+    "org.jetbrains.exposed:exposed-core": [
+      "org.jetbrains.exposed.v1.core",
+      "org.jetbrains.exposed.v1.core.dao.id",
+      "org.jetbrains.exposed.v1.core.dao.id.java",
+      "org.jetbrains.exposed.v1.core.datetime",
+      "org.jetbrains.exposed.v1.core.functions.array",
+      "org.jetbrains.exposed.v1.core.functions.math",
+      "org.jetbrains.exposed.v1.core.functions.vector",
+      "org.jetbrains.exposed.v1.core.java",
+      "org.jetbrains.exposed.v1.core.ops",
+      "org.jetbrains.exposed.v1.core.statements",
+      "org.jetbrains.exposed.v1.core.statements.api",
+      "org.jetbrains.exposed.v1.core.transactions",
+      "org.jetbrains.exposed.v1.core.transactions.suspend",
+      "org.jetbrains.exposed.v1.core.utils",
+      "org.jetbrains.exposed.v1.core.vendors",
+      "org.jetbrains.exposed.v1.exceptions"
+    ],
+    "org.jetbrains.exposed:exposed-dao": [
+      "org.jetbrains.exposed.v1.dao",
+      "org.jetbrains.exposed.v1.dao.exceptions",
+      "org.jetbrains.exposed.v1.dao.java"
+    ],
+    "org.jetbrains.exposed:exposed-jdbc": [
+      "org.jetbrains.exposed.v1.jdbc",
+      "org.jetbrains.exposed.v1.jdbc.statements",
+      "org.jetbrains.exposed.v1.jdbc.statements.api",
+      "org.jetbrains.exposed.v1.jdbc.statements.jdbc",
+      "org.jetbrains.exposed.v1.jdbc.transactions",
+      "org.jetbrains.exposed.v1.jdbc.transactions.experimental",
+      "org.jetbrains.exposed.v1.jdbc.vendors"
+    ],
+    "org.jetbrains.exposed:exposed-jodatime": [
+      "org.jetbrains.exposed.v1.jodatime"
+    ],
+    "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm": [
+      "_COROUTINE",
+      "kotlinx.coroutines",
+      "kotlinx.coroutines.channels",
+      "kotlinx.coroutines.debug.internal",
+      "kotlinx.coroutines.flow",
+      "kotlinx.coroutines.flow.internal",
+      "kotlinx.coroutines.future",
+      "kotlinx.coroutines.internal",
+      "kotlinx.coroutines.intrinsics",
+      "kotlinx.coroutines.scheduling",
+      "kotlinx.coroutines.selects",
+      "kotlinx.coroutines.stream",
+      "kotlinx.coroutines.sync",
+      "kotlinx.coroutines.time"
+    ],
+    "org.jetbrains.kotlinx:kotlinx-datetime-jvm": [
+      "kotlinx.datetime",
+      "kotlinx.datetime.format",
+      "kotlinx.datetime.internal",
+      "kotlinx.datetime.internal.format",
+      "kotlinx.datetime.internal.format.formatter",
+      "kotlinx.datetime.internal.format.parser",
+      "kotlinx.datetime.serializers"
+    ],
+    "org.jetbrains:annotations": [
+      "org.intellij.lang.annotations",
+      "org.jetbrains.annotations"
+    ],
     "org.jspecify:jspecify": [
       "org.jspecify.annotations"
     ],
@@ -679,6 +837,13 @@
       "net.bytebuddy:byte-buddy-agent",
       "org.codehaus.mojo:animal-sniffer-annotations",
       "org.hamcrest:hamcrest-core",
+      "org.jetbrains.exposed:exposed-core",
+      "org.jetbrains.exposed:exposed-dao",
+      "org.jetbrains.exposed:exposed-jdbc",
+      "org.jetbrains.exposed:exposed-jodatime",
+      "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm",
+      "org.jetbrains.kotlinx:kotlinx-datetime-jvm",
+      "org.jetbrains:annotations",
       "org.jspecify:jspecify",
       "org.mockito.kotlin:mockito-kotlin",
       "org.mockito:mockito-core",
@@ -717,6 +882,19 @@
     "mysql:mysql-connector-java": {
       "java.sql.Driver": [
         "com.mysql.jdbc.Driver"
+      ]
+    },
+    "org.jetbrains.exposed:exposed-dao": {
+      "org.jetbrains.exposed.v1.core.dao.id.EntityIDFactory": [
+        "org.jetbrains.exposed.v1.dao.DaoEntityIDFactory"
+      ],
+      "org.jetbrains.exposed.v1.core.statements.GlobalStatementInterceptor": [
+        "org.jetbrains.exposed.v1.dao.EntityLifecycleInterceptor"
+      ]
+    },
+    "org.jetbrains.exposed:exposed-jdbc": {
+      "org.jetbrains.exposed.v1.jdbc.DatabaseConnectionAutoRegistration": [
+        "org.jetbrains.exposed.v1.jdbc.ExposedConnectionImpl"
       ]
     }
   },

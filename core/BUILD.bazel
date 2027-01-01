@@ -30,18 +30,6 @@ java_import(
     visibility = ["//desktop:__pkg__"],
 )
 
-# Exposed 0.8.6 was only published on Bintray, which shut down in 2021. Fetch it
-# from the project's private Maven repo into lib/ (kept out of git) before building.
-java_import(
-    name = "exposed",
-    jars = ["lib/exposed-0.8.6.jar"],
-    deps = [
-        "@maven//:joda_time_joda_time",
-        "@maven//:org_slf4j_slf4j_api",
-        "@rules_kotlin//kotlin/compiler:kotlin-reflect",
-    ],
-)
-
 java_library(
     name = "kdtree",
     srcs = glob(["src/main/java/ags/**/*.java"]),
@@ -116,7 +104,6 @@ kt_jvm_library(
     ],
     deps = [
         ":ev3classes",
-        ":exposed",
         ":kdtree",
         ":session_service",
         "@maven//:com_github_salomonbrys_kotson_kotson",
@@ -126,6 +113,11 @@ kt_jvm_library(
         "@maven//:io_grpc_grpc_api",
         "@maven//:io_grpc_grpc_stub",
         "@maven//:joda_time_joda_time",
+        "@maven//:org_jetbrains_exposed_exposed_core",
+        "@maven//:org_jetbrains_exposed_exposed_dao",
+        "@maven//:org_jetbrains_exposed_exposed_jdbc",
+        "@maven//:org_jetbrains_exposed_exposed_jodatime",
+        "@rules_kotlin//kotlin/compiler:kotlin-reflect",
     ],
 )
 
@@ -201,7 +193,6 @@ kt_jvm_library(
 TEST_DEPS = [
     ":core",
     ":ev3classes",
-    ":exposed",
     ":kdtree",
     ":session_service",
     ":test_util",

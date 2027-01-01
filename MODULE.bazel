@@ -19,7 +19,7 @@ maven.install(
     artifacts = [
         "com.github.salomonbrys.kotson:kotson:2.3.0",
         "com.google.code.gson:gson:2.15.0",
-        "com.h2database:h2:1.4.196",
+        "com.h2database:h2:2.4.240",
         "com.google.protobuf:protobuf-javalite:3.25.9",
         "gov.nist.math:jama:1.0.3",
         # gRPC's smaller server, which also works on Android
@@ -27,10 +27,12 @@ maven.install(
         "io.grpc:grpc-okhttp:1.86.0",
         "io.grpc:grpc-protobuf-lite:1.86.0",
         "io.grpc:grpc-stub:1.86.0",
+        "joda-time:joda-time:2.15.1",
         "mysql:mysql-connector-java:5.1.6",
-        # Exposed 0.8.6's own dependencies; its jar is core/lib/exposed-0.8.6.jar
-        "joda-time:joda-time:2.9.9",
-        "org.slf4j:slf4j-api:1.7.25",
+        "org.jetbrains.exposed:exposed-core:1.6.2",
+        "org.jetbrains.exposed:exposed-dao:1.6.2",
+        "org.jetbrains.exposed:exposed-jdbc:1.6.2",
+        "org.jetbrains.exposed:exposed-jodatime:1.6.2",
         # Tests
         "junit:junit:4.12",
         "org.mockito:mockito-core:5.25.0",
