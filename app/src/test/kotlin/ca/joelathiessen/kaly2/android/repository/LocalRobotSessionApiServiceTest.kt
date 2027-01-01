@@ -3,12 +3,14 @@ package ca.joelathiessen.kaly2.android.repository
 import ca.joelathiessen.kaly2.core.RobotCoreActedResults
 import ca.joelathiessen.kaly2.core.persistence.PersistentStorage
 import ca.joelathiessen.kaly2.core.server.KalyServer
+import ca.joelathiessen.kaly2.core.server.messages.RTMsg
 import ca.joelathiessen.kaly2.core.server.messages.RTRobotMsg
 import ca.joelathiessen.kaly2.core.server.messages.RTSlamInfoMsg
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executor
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
@@ -20,7 +22,10 @@ class LocalRobotSessionApiServiceTest {
     private val fail = { failure: ApiServiceFailure -> happened.add(failure.javaClass.simpleName); Unit }
 
     companion object {
-        private val service = LocalRobotSessionApiService(KalyServer(dbInit = PersistentStorage.DbInitTypes.IN_MEMORY_DB), Executor { it.run() })
+        private val OTHER_ROBOTS_STEPS = 20
+
+        private val server = KalyServer(dbInit = PersistentStorage.DbInitTypes.IN_MEMORY_DB)
+        private val service = LocalRobotSessionApiService(server, Executor { it.run() })
     }
 
     @After
@@ -40,6 +45,24 @@ class LocalRobotSessionApiServiceTest {
         }
     }
 
+    /** Checks that no steps come from the app's robot, while another robot on the same server takes some. */
+    private fun noStepsComeWhileAnotherRobotDrives(why: String) {
+        received.clear()
+        letAnotherRobotDrive()
+        assertTrue(why, received.isEmpty())
+    }
+
+    private fun letAnotherRobotDrive() {
+        val steps = CountDownLatch(OTHER_ROBOTS_STEPS)
+        val other = server.inprocessAPI.getRobotSession()!!
+        val onMessage = { _: Any, message: RTMsg -> if (message.msg is RTSlamInfoMsg) steps.countDown() }
+        other.subscribeToRTEvents(onMessage)
+        other.startRobot()
+        val drove = steps.await(20, TimeUnit.SECONDS)
+        other.unsubscribeFromRTEvents(onMessage)
+        assertTrue("the other robot drives", drove)
+    }
+
     @Test
     fun runsPausesAndLeavesARobot() {
         subscribe()
@@ -51,8 +74,9 @@ class LocalRobotSessionApiServiceTest {
         nextStep { it.particles.size == 5 && it.iteration > 3 }
 
         service.setRobotSessionSettings(false, { happened.add("paused") }, fail)
-        var last = received.poll(2, TimeUnit.SECONDS)
-        while (last != null) last = received.poll(2, TimeUnit.SECONDS)
+        // The robot can still finish the step that it's taking
+        letAnotherRobotDrive()
+        noStepsComeWhileAnotherRobotDrives("the paused robot still drives")
 
         service.getPastIterations(1, 3, { past -> happened.add(past.slamInfos.map { it.iteration }.sorted()) }, fail)
         service.unsubscribeFromRobotSession({ happened.add("left") }, fail)
@@ -97,10 +121,8 @@ class LocalRobotSessionApiServiceTest {
         service.setRobotSessionSettings(true, {}, fail)
         val first = nextStep().sessionID
         subscribe(12345)
-        received.clear()
 
         assertEquals("NoSessionObtainedFailure", happened.last())
-        Thread.sleep(500)
-        assertTrue("steps still come from $first", received.isEmpty())
+        noStepsComeWhileAnotherRobotDrives("steps still come from $first")
     }
 }
