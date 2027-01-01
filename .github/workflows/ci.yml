@@ -157,7 +157,7 @@ jobs:
         id: tools
         if: github.ref == 'refs/heads/master' && steps.refs.outputs.this == 'kaly2'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
+        with: &bazel_tools
           path: |
             ~/.cache/bazelisk
             ~/.cache/bazel/*/*/external
@@ -561,6 +561,8 @@ jobs:
         working-directory: kaly2
         env:
           BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_WARM_KEY }}
+          # On master, the job "Save BuildBuddy machines for new branches" saves this machine
+          SAVE_MACHINE: ${{ github.ref == 'refs/heads/master' && 'never' || 'none-available' }}
         run: .github/warm-machine.sh phone
       # Java, Python and the libraries that the phone test runs with. Their checksum is in the cache's name
       - name: See which of the phone test's tools are cached
@@ -655,22 +657,30 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with: *device_cache
 
-  # A new branch's first build continues on copies of master's BuildBuddy machines. This job saves the ones
-  # that build kaly2's image and run its tests. The Android job saves the one that builds the phone test
+  # Branches build on copies of these machines. New ones are only needed when kaly2's dependencies or Bazel
+  # settings change, because branches get the results of master's builds from BuildBuddy's cache
   warm-machines:
-    name: Keep warm BuildBuddy machines for new branches
+    name: Save BuildBuddy machines for new branches
     if: github.repository == 'jatjat/kaly2' && github.ref == 'refs/heads/master' && github.event_name != 'delete'
     runs-on: ubuntu-24.04
     timeout-minutes: *time_limit
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          path: kaly2
           persist-credentials: false
-      - name: Build and test master on them
+      # The first job saves Bazel's tools under a name that only changes with the dependencies and settings
+      - name: See if master already has Bazel's tools for these dependencies
+        id: tools
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: *bazel_tools
+      - name: Build and test master on new machines
+        if: steps.tools.outputs.cache-hit != 'true'
+        working-directory: kaly2
         env:
           BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_WARM_KEY }}
         run: |
-          for what in image tests; do .github/warm-machine.sh "$what" & done
+          for what in phone image tests; do .github/warm-machine.sh "$what" & done
           # Fails if one of the machines failed
           for machine in $(jobs -p); do wait "$machine"; done
 
