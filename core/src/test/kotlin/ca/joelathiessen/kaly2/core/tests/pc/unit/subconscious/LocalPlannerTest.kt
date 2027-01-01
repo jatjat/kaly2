@@ -17,6 +17,15 @@ class LocalPlannerTest {
     val EPSILON = 0.001f
     val DEFAULT_SENSOR_X = 0f
     val DEFAULT_SENSOR_Y = 0f
+    val ROBOT_SIZE = 0.25f
+    val OBSTACLE_SIZE = 1f
+    val GRID_SIZE = 100f
+    val GRID_STEP = 5f
+    val ROT_STEP = 0.1f
+    val DIST_STEP = 0.1f
+    val MAX_ROT = 1f
+    val MAX_DIST = 10f
+    val GOAL_DIST = 5f
 
     fun makeMeasurement(
         x: Float,
@@ -168,6 +177,18 @@ class LocalPlannerTest {
         val plan = planner.makePlan(staticObstacles, RobotPose(0, 0f, 0f, 0f, 0f), 1.0f, 10.0f, desiredPath)
 
         assertEquals(0f, plan.endX, EPSILON)
+    }
+
+    @Test
+    fun testPlansWithObstaclesAtTheEdgeOfItsGrid() {
+        val edge = GRID_SIZE / 2
+        val obstacles = arrayListOf(makeMeasurement(edge, 0f), makeMeasurement(-edge, 0f), makeMeasurement(0f, edge), makeMeasurement(0f, -edge))
+        val desiredPath = arrayListOf(RobotPose(1, 0f, GOAL_DIST, 0f, 0f))
+
+        val planner = LocalPlanner(ROBOT_SIZE, ROT_STEP, DIST_STEP, GRID_STEP, GRID_SIZE, OBSTACLE_SIZE)
+        val plan = planner.makePlan(obstacles, RobotPose(0, 0f, 0f, 0f, 0f), MAX_ROT, MAX_DIST, desiredPath)
+
+        assertEquals(GOAL_DIST, plan.distance, DIST_STEP + EPSILON)
     }
 
     @Test

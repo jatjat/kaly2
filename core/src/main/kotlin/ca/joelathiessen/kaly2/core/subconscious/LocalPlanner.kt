@@ -48,12 +48,12 @@ class LocalPlanner(
             val xStartOffset = ((xHalfGrid - checkDist) / gridStep).toInt()
             val xStart = Math.max(xStartOffset, 0)
             val xEndOffset = ((xHalfGrid + checkDist) / gridStep).toInt()
-            val xEnd = Math.min(xEndOffset, numSteps)
+            val xEnd = Math.min(xEndOffset, numSteps - 1)
 
             val yStartOffset = ((yHalfGrid - checkDist) / gridStep).toInt()
             val yStart = Math.max(yStartOffset, 0)
             val yEndOffset = ((yHalfGrid + checkDist) / gridStep).toInt()
-            val yEnd = Math.min(yEndOffset, numSteps)
+            val yEnd = Math.min(yEndOffset, numSteps - 1)
 
             for (x in xStart..xEnd) {
                 for (y in yStart..yEnd) {
