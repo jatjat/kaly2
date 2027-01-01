@@ -12,6 +12,8 @@ import lejos.hardware.port.MotorPort
 import lejos.remote.nxt.NXTConnection
 import java.io.BufferedReader
 import java.io.BufferedWriter
+import java.io.EOFException
+import java.io.IOException
 import java.io.InputStreamReader
 import java.io.OutputStreamWriter
 import java.util.concurrent.atomic.AtomicBoolean
@@ -107,7 +109,7 @@ class MainLoop {
                     }
                     print("Set local reader")
                     if (localReader != null) {
-                        val lineIn = localReader.readLine()
+                        val lineIn = localReader.readLine() ?: throw EOFException("The app closed the connection")
                         print("Got message: $lineIn")
 
                         val dataJson = JsonParser().parse(lineIn).obj
@@ -151,12 +153,16 @@ class MainLoop {
                     } else {
                         Thread.sleep(NO_READ_INPUT_SLEEP_MS)
                     }
-                } catch (except: Exception) {
-                    println("Error reading input: $except")
+                } catch (except: IOException) {
+                    println("Lost the connection: $except")
                     makeSafe()
                     synchronized(readerLock) {
                         reader = null
                     }
+                } catch (except: Exception) {
+                    // The app can be newer than this program, and send a command that this program doesn't know
+                    println("Skipping a command: $except")
+                    makeSafe()
                 }
             }
         }

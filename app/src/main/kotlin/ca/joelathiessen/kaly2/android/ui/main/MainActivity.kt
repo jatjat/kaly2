@@ -32,8 +32,11 @@ class MainActivity : AppCompatActivity(), MainActivityView {
 
     private val devices = HashMap<String, BluetoothDevice>()
     private val PERMISSIONS_REQUEST_BLUETOOTH = 1
+    // A robot that's connected sends a new position several times a second
+    private val LOST_AFTER_MS = 5000L
 
     private val message by lazy { findViewById<TextView>(R.id.message) }
+    private val showLostRobot = Runnable { message.setText(R.string.lost_robot) }
 
     private val onItemSelectedListener = NavigationBarView.OnItemSelectedListener { item ->
         when (item.itemId) {
@@ -107,6 +110,7 @@ class MainActivity : AppCompatActivity(), MainActivityView {
 
     override fun onStop() {
         super.onStop()
+        message.removeCallbacks(showLostRobot)
         presenter.onViewDetached()
     }
 
@@ -115,6 +119,8 @@ class MainActivity : AppCompatActivity(), MainActivityView {
         val pose = itrs?.lastOrNull()?.bestPose
         if (pose != null) {
             message.setText(resources.getString(R.string.title_real_position, pose.x, pose.y, pose.theta))
+            message.removeCallbacks(showLostRobot)
+            message.postDelayed(showLostRobot, LOST_AFTER_MS)
         }
     }
 
