@@ -20,6 +20,8 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [37], shadows = [FakeBluetoothDevice::class])
 class RobotOnScreenTest {
+    private val POSITIONS_AFTER_ROTATING = 5
+
     private val app = ApplicationProvider.getApplicationContext<AndroidApp>()
 
     private fun ActivityScenario<MainActivity>.message(): String {
@@ -49,11 +51,11 @@ class RobotOnScreenTest {
             }
 
             scenario.recreate()
-            scenario.clear()
-            scenario.waitForPosition("its position after rotating the phone")
-
-            val commandsBefore = robot.commands.length
-            waitUntil("many more steps") { robot.commands.length > commandsBefore + 3000 }
+            // The screen has to keep following the robot, so one position isn't enough
+            repeat(POSITIONS_AFTER_ROTATING) { seen ->
+                scenario.clear()
+                scenario.waitForPosition("its position after rotating the phone, after $seen others")
+            }
 
             robot.switchOff()
             letTheAppCatchUp()
