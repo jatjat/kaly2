@@ -25,7 +25,8 @@ echo "Woken from: $(cat "$marker" 2>/dev/null || echo "nothing, this is a new ma
 run_bazel() {
   local command=$1 answer=0
   shift
-  bazel "$command" --config=buildbuddy --spawn_strategy=worker,sandboxed,local \
+  # This machine's key can save results in BuildBuddy's cache, unlike the one that .bazelrc is for
+  bazel "$command" --config=buildbuddy --spawn_strategy=worker,sandboxed,local --remote_upload_local_results \
     --bes_upload_mode=fully_async --execution_log_compact_file= "$@" || answer=$?
   # from-warm-machine.sh and ci.yml look for these
   if (( answer == BUILD_FAILED )); then echo "The code doesn't build"; fi
