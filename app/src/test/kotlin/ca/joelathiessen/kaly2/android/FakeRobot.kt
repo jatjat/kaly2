@@ -49,7 +49,7 @@ fun waitUntil(what: String, isTrue: () -> Boolean) {
     while (!isTrue()) {
         if (System.nanoTime() > giveUp) throw AssertionError("waited too long for $what")
         shadowOf(Looper.getMainLooper()).idle()
-        Thread.sleep(10)
+        Thread.sleep(10) // until the next look
     }
 }
 
@@ -107,7 +107,7 @@ class FakeRobot {
                     count = 0
                 }
             }
-            Thread.sleep(5)
+            Thread.sleep(5) // a real robot takes time between its readings, too
         }
     }
 }

@@ -5,21 +5,24 @@ import java.io.File
 
 /** Code that looks fine but has caused bugs here, and what to use instead. */
 class BannedCodeTest {
-    private class Ban(val instead: String, val code: Regex, val folder: String = "")
+    private class Ban(val instead: String, val code: Regex, val files: Regex = Regex(""))
 
     private val bans = listOf(
         Ban("a java.util.Random with a seed, so every run is the same",
             Regex("""\bMath\.random\(|\bRandom\(\)|ThreadLocalRandom|SecureRandom|randomUUID|kotlin\.random|\.shuffled\(\)|\.random\(\)|\bshuffle\(\w+\)""")),
         Ban("FloatMath or StrictMath, because Math can give different results on different machines",
             Regex("""(?<!\w)Math\.(sin|cos|tan|asin|acos|atan|atan2|exp|log|log10|pow|hypot|cbrt)\(|kotlin\.math\.(sin|cos|tan|asin|acos|atan|atan2|exp|ln|pow|hypot)"""),
-            "core/src/main/"),
+            Regex("^core/src/main/")),
         Ban("code that handles the error, or at least prints it",
             Regex("""catch \([^)]*\) \{\s*\}""")),
         Ban("rotate() from General.kt, because leJOS's poses turn in degrees and ours are in radians",
-            Regex("""\.(arcUpdate|rotateUpdate|moveUpdate|relativeBearing|pointAt)\(|(?<!toRadians\([\w.]{0,40})\.angleTo\("""))
+            Regex("""\.(arcUpdate|rotateUpdate|moveUpdate|relativeBearing|pointAt)\(|(?<!toRadians\([\w.]{0,40})\.angleTo\(""")),
+        Ban("a loop or a latch that waits for the event that the test needs. If a sleep is right, say why on the same line",
+            Regex("""(?m)^(?!.*(\bwhile \(|//)).*\.sleep\("""),
+            Regex("/src/test/|/e2e/"))
     )
 
-    private fun problems(path: String, text: String) = bans.filter { path.startsWith(it.folder) }.flatMap { ban ->
+    private fun problems(path: String, text: String) = bans.filter { it.files.containsMatchIn(path) }.flatMap { ban ->
         ban.code.findAll(text).map { found ->
             val line = text.substring(0, found.range.first).count { it == '\n' } + 1
             "$path:$line: instead of ${found.value.trim().lines().first()} use ${ban.instead}"
@@ -51,5 +54,13 @@ class BannedCodeTest {
 
         val fine = listOf("Collections.shuffle(points, Random(seed))", "StrictMath.sin(x)", "Random(seed)", "FloatMath.toRadians(start.angleTo(end.location))")
         fine.forEach { assertEquals(it, 0, problems(core, it).size) }
+
+        val test = "app/src/test/Bug.kt"
+        val fixedWaits = listOf("        Thread.sleep(1000)\n        shadowOf(app.mainLooper).idle()", "TimeUnit.SECONDS.sleep(3)")
+        fixedWaits.forEach { assertEquals(it, 1, problems(test, it).size) }
+
+        val waitsForAnEvent = listOf("while (robot.isOn) Thread.sleep(20)", "Thread.sleep(10) // until the next look")
+        waitsForAnEvent.forEach { assertEquals(it, 0, problems(test, it).size) }
+        assertEquals("the app itself may sleep", 0, problems(core, "Thread.sleep(1000)").size)
     }
 }

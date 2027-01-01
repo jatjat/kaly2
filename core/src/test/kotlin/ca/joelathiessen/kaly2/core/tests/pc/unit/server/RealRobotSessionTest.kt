@@ -36,7 +36,7 @@ class RealRobotSessionTest {
                 while (true) {
                     fromRobot.write(nextLine(count++) + "\n")
                     fromRobot.flush()
-                    Thread.sleep(5)
+                    Thread.sleep(5) // a real robot takes time between its readings, too
                 }
             }
         }
