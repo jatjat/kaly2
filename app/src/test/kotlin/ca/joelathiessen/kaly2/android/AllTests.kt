@@ -11,7 +11,7 @@ import org.junit.runners.Suite
 /** Every Android test. They share one Bazel target, because each target builds a 270 MB file. */
 @RunWith(Suite::class)
 @Suite.SuiteClasses(
-    // This has to be first: robots that other tests started would connect to its pretend EV3 too
+    // This has to be first: robots that other tests started would connect to its fake EV3 too
     RobotOnScreenTest::class,
     AndroidImageTest::class,
     BluetoothSerialConnectionTest::class,

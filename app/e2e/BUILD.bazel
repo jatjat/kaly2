@@ -15,7 +15,7 @@ kt_jvm_test(
     size = "large",
     srcs = ["EmulatorTest.kt"],
     data = [
-        ":pretend_robot",
+        ":fake_robot",
         ":robot_app_test.apk",
         "//app:kaly2.apk",
         "//core:replay",
@@ -31,7 +31,7 @@ kt_jvm_test(
         "-Dapp=$(rootpath //app:kaly2.apk)",
         "-Dapp.test=$(rootpath :robot_app_test.apk)",
         "-Dreplay=$(rootpath //core:replay)",
-        "-Drobot=$(rootpath :pretend_robot)",
+        "-Drobot=$(rootpath :fake_robot)",
     ],
     tags = [
         "exclusive",
@@ -51,9 +51,9 @@ kt_jvm_test(
 )
 
 py_binary(
-    name = "pretend_robot",
+    name = "fake_robot",
     testonly = True,
-    srcs = ["pretend_robot.py"],
+    srcs = ["fake_robot.py"],
     tags = ["manual"],
     deps = ["@pypi//bumble"],
 )

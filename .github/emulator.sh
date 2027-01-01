@@ -109,7 +109,7 @@ fi
 phone=("$PORT" -avd test -snapshot clean -no-snapshot-save -packet-streamer-endpoint default)
 on_phone() { adb -s "emulator-$PORT" "$@"; }
 clean_disks="$RUNNER_TEMP/clean-disks"
-# netsimd connects the phone's Bluetooth to the pretend robot. The emulator uses the one that's already on
+# netsimd connects the phone's Bluetooth to the fake robot. The emulator uses the one that's already on
 if [[ -d "$ANDROID_AVD_HOME/test.avd/snapshots/clean" ]]; then
   "$ANDROID_HOME/emulator/netsimd" &
 fi

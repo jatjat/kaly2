@@ -1,4 +1,4 @@
-"""Pretends to be an EV3 and a distance sensor, over the Android emulator's Bluetooth.
+"""A fake EV3 and distance sensor, over the Android emulator's Bluetooth.
 
 The test asks for things over a plain text port, one word per connection:
 on, off, or sent (the types of the commands the app has sent so far).
@@ -19,7 +19,8 @@ from bumble.transport import open_transport
 SERIAL_PORT = UUID("00001101-0000-1000-8000-00805F9B34FB")
 SERVICE_RECORD = 0x00010001
 CONTROL_PORT = 8123
-SENSOR_TURN_SECONDS = 0.3
+# The app looks every 10 ms if the sensor is turning
+SENSOR_TURN_SECONDS = 0.1
 
 
 class PinDelegate(PairingDelegate):
@@ -32,8 +33,6 @@ class PinDelegate(PairingDelegate):
 
 
 class SerialDevice:
-    seconds_between_lines = 0.02
-
     def __init__(self, name: str, address: str):
         self.name = name
         self.address = address
@@ -93,8 +92,8 @@ class SerialDevice:
     async def keep_sending(self, link: DLC) -> None:
         while link.state == DLC.State.CONNECTED:
             link.write(self.next_line() + "\n")
+            # Waits until the phone has room for more, so this sends as fast as the app reads
             await link.drain()
-            await asyncio.sleep(self.seconds_between_lines)
 
 
 class Ev3(SerialDevice):
