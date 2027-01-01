@@ -25,12 +25,6 @@ You can explore its currently exposed functionality [on my website](http://www.j
 ### Running & Testing
 Builds use [Bazel](https://bazel.build) through [Bazelisk](https://github.com/bazelbuild/bazelisk), which downloads the right Bazel version and JDKs.
 
-Exposed 0.8.6 was only published on Bintray, which shut down in 2021, so first fetch it from the private Maven repo:
-```
-gcloud artifacts files download org/jetbrains/exposed/exposed/0.8.6/exposed-0.8.6.jar --repository legacy-maven \
-  --location us-central1 --project <project> --destination core/lib --local-filename exposed-0.8.6.jar
-```
-
 To run as a webserver:
 ```
 bazel run //core:server
