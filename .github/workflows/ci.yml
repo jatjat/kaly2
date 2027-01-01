@@ -42,6 +42,8 @@ jobs:
     name: Build and test website with kaly2
     if: github.event_name != 'delete'
     runs-on: ubuntu-24.04
+    # Long enough to build everything from nothing. After a long break, no cache has anything left
+    timeout-minutes: &time_limit 15
     # A newer push to a branch replaces its older run, which could otherwise finish last and
     # overwrite the preview and branch image with older code. Master runs all finish.
     concurrency:
@@ -108,6 +110,16 @@ jobs:
           BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_WARM_KEY }}
         run: .github/warm-machine.sh tests
 
+      - name: Wait for the website checkout
+        wait: [checkout_website]
+
+      # GitHub's machines come with other versions of Node than the one in the website's .nvmrc
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        id: node
+        background: true
+        with:
+          node-version-file: website/.nvmrc
+
       - &auth
         id: auth
         uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
@@ -123,8 +135,23 @@ jobs:
           username: oauth2accesstoken
           password: ${{ steps.auth.outputs.access_token }}
 
-      - name: Wait for the website checkout
-        wait: [checkout_website]
+      - name: Wait for Node
+        wait: [node]
+
+      - name: Install the packages that the preview's tests use
+        id: packages
+        background: true
+        if: github.ref != 'refs/heads/master'
+        run: |
+          npm ci --prefix website --ignore-scripts
+          npm ci --prefix website/e2e --ignore-scripts
+
+      # The browser tests start Chrome themselves, so it's fine if this fails
+      - name: Load Chrome during the build
+        id: warm_chrome
+        background: true
+        if: github.ref != 'refs/heads/master'
+        run: google-chrome --headless --no-sandbox --dump-dom about:blank > /dev/null 2>&1 || true
 
       - name: See if master has Bazel's tools in its cache
         id: tools
@@ -256,11 +283,11 @@ jobs:
           kaly2_url=$([ -n "$kaly2_image" ] && host "$tag" kaly2-preview || echo "https://kaly2-$PROJECT_NUMBER.us-central1.run.app")
           deploy_kaly2() {
             if [ -z "$kaly2_image" ]; then return; fi
-            # --max limits the servers of all kaly2 versions together, --max-instances those of one version.
-            # Cloud Run only allows 4 CPUs with at least 2 GiB of memory
+            # The same as for the live kaly2 in the deploy job, except for a smaller disk. Google lets all of the
+            # project's servers together use 100 GB of disk, and a preview's server can stay on for 15 minutes
             local size=(--cpu 4 --memory 2Gi --concurrency 5 --max 3 --max-instances 3 --timeout 3600
               --execution-environment gen2 --port 50051 --use-http2
-              --add-volume name=db,type=ephemeral-disk,size=10Gi --add-volume-mount volume=db,mount-path=/root)
+              --add-volume name=db,type=ephemeral-disk,size=2Gi --add-volume-mount volume=db,mount-path=/root)
             # The fixed random seed makes every robot on a kaly2 preview drive the same way
             cr deploy kaly2-preview --image "$kaly2_image" --tag "$tag" --no-traffic "${size[@]}" \
               --update-env-vars JAVA_TOOL_OPTIONS=-Dkaly2.seed=1
@@ -277,26 +304,6 @@ jobs:
           # Fails if one of the deploys failed
           for deploy in $(jobs -p); do wait "$deploy"; done
           echo "url=$url" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: steps.tested.outputs.skip != 'true'
-        with:
-          node-version-file: website/.nvmrc
-
-      - name: Install the packages that the preview's tests use
-        id: packages
-        background: true
-        if: github.ref != 'refs/heads/master'
-        run: |
-          npm ci --prefix website --ignore-scripts
-          npm ci --prefix website/e2e --ignore-scripts
-
-      # The browser tests start Chrome themselves, so it's fine if this fails
-      - name: Load Chrome during the build
-        id: warm_chrome
-        background: true
-        if: github.ref != 'refs/heads/master'
-        run: google-chrome --headless --no-sandbox --dump-dom about:blank > /dev/null 2>&1 || true
 
       - name: Wait for the files
         wait: [fallback_tools, files]
@@ -499,6 +506,7 @@ jobs:
     name: Test the Android app
     if: github.repository == 'jatjat/kaly2' && github.event_name != 'delete'
     runs-on: ubuntu-24.04
+    timeout-minutes: *time_limit
     concurrency:
       group: android-${{ github.repository }}-${{ github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
@@ -653,6 +661,7 @@ jobs:
     name: Keep warm BuildBuddy machines for new branches
     if: github.repository == 'jatjat/kaly2' && github.ref == 'refs/heads/master' && github.event_name != 'delete'
     runs-on: ubuntu-24.04
+    timeout-minutes: *time_limit
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -671,6 +680,8 @@ jobs:
     needs: [test-together, android]
     if: "!failure() && !cancelled() && github.ref == 'refs/heads/master' && github.event_name != 'delete'"
     runs-on: ubuntu-24.04
+    # This job has no time limit. If it were stopped right after visitors got the new version, it couldn't go
+    # back to the old one
     concurrency:
       group: deploy-${{ github.repository }}
       cancel-in-progress: false
