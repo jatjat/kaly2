@@ -66,7 +66,7 @@ class RobotAppTest {
         while (!isTrue()) {
             if (System.nanoTime() >= giveUp) fail("waited $seconds s for $what, but the screen shows: ${textsOnScreen()}")
             answerPairingQuestions()
-            Thread.sleep(MS_BETWEEN_LOOKS)
+            Thread.sleep(MS_BETWEEN_LOOKS) // until the next look
         }
     }
 
@@ -161,7 +161,7 @@ class RobotAppTest {
         while (System.nanoTime() < giveUp) {
             val now = message()
             if (now.startsWith(POSITION) && now != before) return true
-            Thread.sleep(200)
+            Thread.sleep(MS_BETWEEN_LOOKS) // until the next look
         }
         return false
     }

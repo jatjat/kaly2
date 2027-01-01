@@ -64,7 +64,7 @@ class ManyPagesTest {
                         repeat(3) {
                             visit.requests.onNext(ControlRequest.newBuilder()
                                 .setModifySessionSettings(ModifySessionSettingsRequest.newBuilder().setShouldRun(random.nextInt(4) > 0)).build())
-                            Thread.sleep(random.nextInt(30).toLong())
+                            Thread.sleep(random.nextInt(30).toLong()) // visitors come and go at different moments
                         }
                         visit.requests.onCompleted()
                         assertTrue("a page couldn't close", visit.closed.await(30, TimeUnit.SECONDS))
