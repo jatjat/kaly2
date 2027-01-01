@@ -53,13 +53,15 @@ class SerialDevice:
             classic_enabled=True,
             # The real ones ask for a PIN
             classic_ssp_enabled=False,
+            # Phones can't find this device until switch_on
+            discoverable=False,
+            connectable=False,
         )
         self.device = Device.from_config_with_hci(config, self.transport.source, self.transport.sink)
         self.device.pairing_config_factory = lambda connection: PairingConfig(delegate=PinDelegate())
         channel = Server(self.device).listen(self.on_connected)
         self.device.sdp_service_records = {SERVICE_RECORD: make_service_sdp_records(SERVICE_RECORD, channel, SERIAL_PORT)}
         await self.device.power_on()
-        await self.switch_on()
 
     async def switch_on(self) -> None:
         await self.device.set_discoverable(True)
@@ -105,6 +107,11 @@ class Ev3(SerialDevice):
         self.turning_until = 0.0
         self.last_time = time.monotonic()
 
+    async def switch_off(self) -> None:
+        # A robot that's off doesn't drive, so it's in the same place when it's switched on again
+        self.travel_speed = 0.0
+        await super().switch_off()
+
     def next_line(self) -> str:
         now = time.monotonic()
         self.travel_angle += self.travel_speed * (now - self.last_time)
@@ -138,9 +145,22 @@ class DistanceSensor(SerialDevice):
 
 async def main(transport_name: str) -> None:
     ev3 = Ev3()
-    devices = [ev3, DistanceSensor()]
+    sensor = DistanceSensor()
+    devices = [ev3, sensor]
     for device in devices:
         await device.start(transport_name)
+
+    # Android finds devices in a random order. Switch the sensor on once the phone has found the
+    # EV3, so that every run pairs with them in the same order
+    found = asyncio.Event()
+    ev3.device.once(ev3.device.EVENT_CONNECTION, lambda connection: found.set())
+
+    async def switch_sensor_on() -> None:
+        await found.wait()
+        await sensor.switch_on()
+
+    switching_on = asyncio.create_task(switch_sensor_on())
+    await ev3.switch_on()
 
     async def on_request(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         word = (await reader.readline()).decode().strip()
