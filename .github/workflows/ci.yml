@@ -152,15 +152,9 @@ jobs:
         if: steps.tested.outputs.skip != 'true'
         env:
           BUILD_WEBSITE: ${{ steps.reuse.outputs.build_website }}
-          BUILD_KALY2: ${{ steps.reuse.outputs.build_kaly2 }}
         run: |
           if [ "$BUILD_WEBSITE" = true ]; then
             gcloud storage cp "gs://$BUCKET/public/res.pdf" website/server/public/
-          fi
-          if [ "$BUILD_KALY2" = true ]; then
-            gcloud artifacts files download org/jetbrains/exposed/exposed/0.8.6/exposed-0.8.6.jar --repository legacy-maven \
-              --location us-central1 --project "$PROJECT" --destination kaly2/core/lib --local-filename exposed-0.8.6.jar
-            echo "d1b7af584e7a526be2a50353d3a88ad1e6a858913745f2fc1d1aa450b09003dd  kaly2/core/lib/exposed-0.8.6.jar" | sha256sum -c -
           fi
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
