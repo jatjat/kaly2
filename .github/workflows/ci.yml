@@ -295,7 +295,6 @@ jobs:
             --add-volume name=db,type=ephemeral-disk,size=10Gi --add-volume-mount volume=db,mount-path=/root)
           # The fixed random seed makes every robot on a kaly2 preview drive the same way
           robot=(--update-env-vars JAVA_TOOL_OPTIONS=-Dkaly2.seed=1)
-          tries=1
           # If the other repo has a branch with the same name, the preview uses that branch too
           if [ "$GITHUB_REPOSITORY" = jatjat/kaly2 ]; then
             # This kaly2 branch, with a copy of the live website (or its same-named branch)
@@ -308,8 +307,6 @@ jobs:
             tag="w-$SLUG"; kind=website
             if [ "$OTHER_TAG" = master ]; then
               kaly2_url="https://kaly2-$PROJECT_NUMBER.us-central1.run.app"
-              # The live kaly2 gives every robot another random seed, so the test may try 3 robots
-              tries=3
             else
               cr deploy kaly2-preview --image "$reg/kaly2:$OTHER_TAG" --tag "$tag" --no-traffic "${size[@]}" "${robot[@]}"
               kaly2_url=$(host "$tag" kaly2-preview)
@@ -323,10 +320,7 @@ jobs:
           url=$(host "$tag" website-preview)
           curl -fsS -o /dev/null -H "x-site-key: $SITE_KEY" "$url/"
           npm ci --prefix website --ignore-scripts
-          until node website/ci/robot-demo-test.mjs "$url"; do
-            tries=$((tries - 1))
-            if [ "$tries" = 0 ]; then exit 1; fi
-          done
+          node website/ci/robot-demo-test.mjs "$url"
           echo "Preview: https://joelathiessen.ca/share/$kind/$SLUG/" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
@@ -472,9 +466,7 @@ jobs:
         run: |
           npm ci --prefix website --ignore-scripts
           npm ci --prefix website/e2e --ignore-scripts
-          # The live kaly2 gives every robot another random seed, so this tries up to 3 robots
-          robot() { node website/ci/robot-demo-test.mjs "$URL"; }
-          robot || robot || robot
+          node website/ci/robot-demo-test.mjs "$URL"
           SITE_URL="$URL/" npm test --prefix website/e2e
 
       - name: Give it to visitors, and go back if the live site doesn't work with it

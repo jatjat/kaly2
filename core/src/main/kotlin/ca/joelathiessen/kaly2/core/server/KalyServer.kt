@@ -17,7 +17,7 @@ class KalyServer(
     sensorSerialConnectionCreator: SerialConnectionCreator? = null,
     private val dbInit: PersistentStorage.DbInitTypes = if (isAndroid()) PersistentStorage.DbInitTypes.ANDROID_FILE_DB
         else PersistentStorage.DbInitTypes.FILE_DB,
-    private val seed: Long? = null,
+    private val seed: Long = DEFAULT_SEED,
     private val dropTablesFirst: Boolean = true,
     // At most one simulated step per 25 ms (up to 40 a second, faster than the old demo's 30)
     // instead of one per 160 ms like the EV3's sensor, so the web demo moves smoothly
@@ -36,11 +36,12 @@ class KalyServer(
     companion object {
         private const val DEFAULT_MIN_SIM_STEP_TIME = 25L
         private const val DEFAULT_MIN_REAL_STEP_TIME = 160L
+        private const val DEFAULT_SEED = 1L
 
         @JvmStatic
         fun main(args: Array<String>) {
             KalyServer(
-                seed = System.getProperty("kaly2.seed")?.toLong(),
+                seed = System.getProperty("kaly2.seed")?.toLong() ?: DEFAULT_SEED,
                 minSimStepTime = System.getProperty("kaly2.minStepTime")?.toLong() ?: DEFAULT_MIN_SIM_STEP_TIME
             ).serve()
         }
@@ -136,6 +137,6 @@ class KalyServer(
                 MAX_SENSOR_RANGE, LINE_THRESHOLD, CHECK_WITHIN_ANGLE, MAX_RATIO, LCL_PLN_ROT_STEP, LCL_PLN_DIST_STEP,
                 LCL_PLN_GRID_STEP, LCL_PLN_GRID_SIZE, OBS_SIZE, SEARCH_DIST, GBL_PTH_PLN_STEP_DIST, GBL_PTH_PLN_ITRS,
                 MAP_REMOVE_INVALID_OBS_INTERVAL, minRealStepTime, SAMPLE_WAIT_TIME, persistentStorage,
-                robotConnectionCreator, sensorConnectionCreator)
+                robotConnectionCreator, sensorConnectionCreator, seed)
     }
 }

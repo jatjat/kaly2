@@ -12,6 +12,7 @@ import java.util.concurrent.TimeUnit
 
 class SimSeedTest {
     private val STEPS = 200
+    private val DEFAULT_SEED = 1L
 
     private class Run(server: KalyServer, private val steps: Int) {
         private val finished = CountDownLatch(1)
@@ -55,5 +56,11 @@ class SimSeedTest {
         }
 
         assertNotEquals(firstPositions, Run(server(6), STEPS).finish())
+    }
+
+    @Test
+    fun withoutASeedEveryRobotGetsTheDefaultOne() {
+        val withoutASeed = KalyServer(dbInit = PersistentStorage.DbInitTypes.IN_MEMORY_DB, minSimStepTime = 0)
+        assertEquals(Run(server(DEFAULT_SEED), STEPS).finish(), Run(withoutASeed, STEPS).finish())
     }
 }

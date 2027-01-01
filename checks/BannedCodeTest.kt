@@ -8,9 +8,8 @@ class BannedCodeTest {
     private class Ban(val instead: String, val code: Regex, val folder: String = "")
 
     private val bans = listOf(
-        Ban("a java.util.Random made from the robot's seed, so its run can be repeated",
-            Regex("""\bMath\.random\(|\bRandom\(\)(?!\.nextLong\(\))|ThreadLocalRandom|kotlin\.random|\.shuffled\(\)|\.random\(\)"""),
-            "core/src/main/"),
+        Ban("a java.util.Random with a seed, so every run is the same",
+            Regex("""\bMath\.random\(|\bRandom\(\)|ThreadLocalRandom|SecureRandom|randomUUID|kotlin\.random|\.shuffled\(\)|\.random\(\)|\bshuffle\(\w+\)""")),
         Ban("FloatMath or StrictMath, because Math can give different results on different machines",
             Regex("""(?<!\w)Math\.(sin|cos|tan|asin|acos|atan|atan2|exp|log|log10|pow|hypot|cbrt)\(|kotlin\.math\.(sin|cos|tan|asin|acos|atan|atan2|exp|ln|pow|hypot)"""),
             "core/src/main/"),
@@ -41,6 +40,8 @@ class BannedCodeTest {
         val pastBugs = listOf(
             "val start = Math.random() / size",
             "Collections.shuffle(points, Random())",
+            "Collections.shuffle(points)",
+            "val sessionSeed = seed ?: Random().nextLong()",
             "fun sin(value: Float): Float = Math.sin(value.toDouble()).toFloat()",
             "try { image = read(path) } catch (e: Exception) {\n        }",
             "pose.arcUpdate(distance, info.steerAngle)",
@@ -48,7 +49,7 @@ class BannedCodeTest {
         )
         pastBugs.forEach { assertEquals(it, 1, problems(core, it).size) }
 
-        val fine = listOf("val seed = Random().nextLong()", "StrictMath.sin(x)", "Random(seed)", "FloatMath.toRadians(start.angleTo(end.location))")
+        val fine = listOf("Collections.shuffle(points, Random(seed))", "StrictMath.sin(x)", "Random(seed)", "FloatMath.toRadians(start.angleTo(end.location))")
         fine.forEach { assertEquals(it, 0, problems(core, it).size) }
     }
 }
