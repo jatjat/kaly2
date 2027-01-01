@@ -2,8 +2,6 @@ package ca.joelathiessen.kaly2.android.ui.main
 
 import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
-import androidx.test.core.app.ApplicationProvider
-import ca.joelathiessen.kaly2.android.AndroidApp
 import ca.joelathiessen.kaly2.android.FakeBluetoothDevice
 import ca.joelathiessen.kaly2.android.FakeRobot
 import ca.joelathiessen.kaly2.android.R
@@ -13,7 +11,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** This is one long test, because two would run in the same process and share a robot. */
@@ -21,8 +18,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [37], shadows = [FakeBluetoothDevice::class])
 class RobotOnScreenTest {
     private val POSITIONS_AFTER_ROTATING = 5
-
-    private val app = ApplicationProvider.getApplicationContext<AndroidApp>()
+    private val TRIES_WHILE_OFF = 5
 
     private fun ActivityScenario<MainActivity>.message(): String {
         var text = ""
@@ -34,11 +30,6 @@ class RobotOnScreenTest {
 
     private fun ActivityScenario<MainActivity>.waitForPosition(what: String) =
         waitUntil(what) { message().startsWith("Current best position estimate: (") }
-
-    private fun letTheAppCatchUp() {
-        Thread.sleep(1000)
-        shadowOf(app.mainLooper).idle()
-    }
 
     @Test
     fun showsWhereTheRobotIsEvenAfterRotatingThePhoneOrLosingTheRobot() {
@@ -58,9 +49,10 @@ class RobotOnScreenTest {
             }
 
             robot.switchOff()
-            letTheAppCatchUp()
+            // The app only tries to connect again after it has noticed that the robot is gone
+            robot.waitForConnectionTries(TRIES_WHILE_OFF)
             scenario.clear()
-            letTheAppCatchUp()
+            robot.waitForConnectionTries(TRIES_WHILE_OFF)
             assertEquals("the robot is off", "waiting", scenario.message())
 
             robot.switchOn()

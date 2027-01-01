@@ -20,11 +20,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.junit.MockitoJUnitRunner
 import java.sql.DriverManager
+import java.util.concurrent.TimeUnit
 
 @RunWith(MockitoJUnitRunner::class)
 class RobotStorageTest {
 
     val DELTA = 0.00001f
+    private val MAX_WAIT_SECONDS = 10L
 
     @Test
     fun testHeartbeat() {
@@ -57,11 +59,11 @@ class RobotStorageTest {
 
         val sessionHistory = robot.getSessionHistory()
 
-        Thread.sleep(timeout * 2)
+        // the robot gets "abandoned" by its server after the timeout, so then we can get it
+        val giveUp = System.nanoTime() + TimeUnit.SECONDS.toNanos(MAX_WAIT_SECONDS)
+        var validRobot = persist.getRobotStorage(sid = sessionHistory.id.value)
+        while (validRobot == null && System.nanoTime() < giveUp) validRobot = persist.getRobotStorage(sid = sessionHistory.id.value)
 
-        val validRobot = persist.getRobotStorage(sid = sessionHistory.id.value)
-
-        // the robot's been "abandoned" by its server, so we can get it
         Assert.assertNotNull(validRobot)
     }
 

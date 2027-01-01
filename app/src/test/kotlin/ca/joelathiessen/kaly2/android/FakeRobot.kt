@@ -85,6 +85,13 @@ class FakeRobot {
         sending.forEach { it.join() }
     }
 
+    /** Waits until the app has tried this often to connect to the EV3, and to its sensor. */
+    fun waitForConnectionTries(tries: Int) {
+        val devices = listOf(ev3, sensor)
+        val before = devices.map { it.fake.sockets.size }
+        waitUntil("$tries tries to connect") { devices.indices.all { devices[it].fake.sockets.size >= before[it] + tries } }
+    }
+
     private fun keepSending(device: BluetoothDevice, line: (Int) -> String) = thread(isDaemon = true) {
         var count = 0
         while (isOn) {
