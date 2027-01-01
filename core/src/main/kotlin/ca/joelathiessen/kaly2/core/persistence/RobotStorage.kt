@@ -364,6 +364,7 @@ class RobotStorage(
                 sessionHistory.owned = false
             }
             released = true
+            jdbcConnection.close()
         }.get()
     }
 

@@ -19,6 +19,7 @@ import org.junit.Assert
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.junit.MockitoJUnitRunner
+import java.sql.DriverManager
 
 @RunWith(MockitoJUnitRunner::class)
 class RobotStorageTest {
@@ -62,6 +63,25 @@ class RobotStorageTest {
 
         // the robot's been "abandoned" by its server, so we can get it
         Assert.assertNotNull(validRobot)
+    }
+
+    @Test
+    fun releasingARobotClosesItsConnection() {
+        val inMemory = PersistentStorage.DbInitTypes.IN_MEMORY_DB
+        val persist = PersistentStorage("localhost", dbInit = inMemory)
+
+        DriverManager.getConnection(inMemory.dbUrl).use { database ->
+            fun openConnections() = database.createStatement()
+                .executeQuery("select count(*) from information_schema.sessions")
+                .apply { next() }.getInt(1)
+
+            val before = openConnections()
+            val robot = persist.makeRobotStorage("robotname", false, "mapName", DateTime())
+            Assert.assertEquals(before + 1, openConnections())
+
+            robot.releaseSessionHistory()
+            Assert.assertEquals(before, openConnections())
+        }
     }
 
     @Test
