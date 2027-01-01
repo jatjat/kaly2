@@ -48,8 +48,8 @@ class EmulatorTest {
         }
 
         run(adb, "shell", "am", "force-stop", APP)
-        ProcessBuilder(adb, "exec-out", "run-as", APP, "cat", "kaly2db.mv.db")
-            .redirectOutput(File(home, "kaly2db2.mv.db")).start().waitFor()
+        ProcessBuilder(adb, "exec-out", "run-as", APP, "cat", "kaly2db3.mv.db")
+            .redirectOutput(File(home, "kaly2db3.mv.db")).start().waitFor()
         val replay = run(System.getProperty("replay"), "--jvm_flag=-Duser.home=$home", "1")
         val (replayed, saved) = Regex("Replayed (\\d+) of (\\d+) saved steps exactly").find(replay)!!.destructured
         println("Replayed $replayed of $saved steps")
