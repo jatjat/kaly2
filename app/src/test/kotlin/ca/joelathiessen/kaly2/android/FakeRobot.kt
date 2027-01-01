@@ -22,7 +22,7 @@ val adapter: BluetoothAdapter get() = BluetoothAdapter.getDefaultAdapter()
 fun allowBluetooth() = shadowOf(ApplicationProvider.getApplicationContext<AndroidApp>())
     .grantPermissions(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN)
 
-/** A pretend Bluetooth device that makes a new connection each time, like a real one. */
+/** A fake Bluetooth device that makes a new connection each time, like a real one. */
 @Implements(BluetoothDevice::class)
 class FakeBluetoothDevice : ShadowBluetoothDevice() {
     val sockets = CopyOnWriteArrayList<BluetoothSocket>()
@@ -53,14 +53,18 @@ fun waitUntil(what: String, isTrue: () -> Boolean) {
     }
 }
 
-/** An EV3 and its distance sensor, already paired, that keep sending like the real ones. */
+/** An EV3 and its distance sensor, already paired, that send their readings as fast as the app reads them. */
 class FakeRobot {
+    // The app looks every 10 ms if the sensor is turning
+    private val SENSOR_TURN_NS = TimeUnit.MILLISECONDS.toNanos(50)
+
     private val ev3 = fakeDevice("00:16:53:00:00:01", "EV3")
     private val sensor = fakeDevice("00:16:53:00:00:02", "HC05")
     private var sending = emptyList<Thread>()
     @Volatile var commands = ""
         private set
     @Volatile private var isOn = false
+    private var turningUntil = System.nanoTime()
 
     init {
         shadowOf(adapter).setEnabled(true)
@@ -72,7 +76,7 @@ class FakeRobot {
         isOn = true
         listOf(ev3, sensor).forEach { it.fake.answers = true }
         sending = listOf(
-            keepSending(ev3) { """{"steerAngle":0.0,"sensorAngle":0.0,"sensorSpinning":${it / 10 % 2 == 0},"travelAngle":0.0,"travelSpeed":0.0}""" },
+            keepSending(ev3) { """{"steerAngle":0.0,"sensorAngle":0.0,"sensorSpinning":${System.nanoTime() < turningUntil},"travelAngle":0.0,"travelSpeed":0.0}""" },
             // The first line can arrive cut off, like on a real connection
             keepSending(sensor) { if (it == 0) "" else "${50 + it % 7}.0" }
         )
@@ -95,19 +99,26 @@ class FakeRobot {
     private fun keepSending(device: BluetoothDevice, line: (Int) -> String) = thread(isDaemon = true) {
         var count = 0
         while (isOn) {
-            device.fake.sockets.lastOrNull()?.takeIf { it.isConnected }?.let {
-                try {
-                    shadowOf(it).inputStreamFeeder.apply {
-                        write((line(count++) + "\n").toByteArray())
-                        flush()
-                    }
-                    val received = shadowOf(it).outputStreamSink
-                    if (received.available() > 0) commands += String(received.readNBytes(received.available()))
-                } catch (hungUp: IOException) {
-                    count = 0
-                }
+            val socket = device.fake.sockets.lastOrNull()?.takeIf { it.isConnected }
+            if (socket == null) {
+                Thread.yield()
+                continue
             }
-            Thread.sleep(5) // a real robot takes time between its readings, too
+            try {
+                shadowOf(socket).inputStreamFeeder.apply {
+                    write((line(count++) + "\n").toByteArray())
+                    flush()
+                }
+                val received = shadowOf(socket).outputStreamSink
+                if (received.available() > 0) onCommands(String(received.readNBytes(received.available())))
+            } catch (hungUp: IOException) {
+                count = 0
+            }
         }
+    }
+
+    private fun onCommands(text: String) {
+        commands += text
+        if (text.contains("RobotSpinner")) turningUntil = System.nanoTime() + SENSOR_TURN_NS
     }
 }

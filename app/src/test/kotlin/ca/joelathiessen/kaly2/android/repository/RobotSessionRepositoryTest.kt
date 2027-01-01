@@ -11,7 +11,7 @@ import org.junit.Test
 fun step(number: Long, sid: Long = 7) =
     RTSlamInfoMsg(sid, number, 0, emptyList(), emptyList(), RTPose(number.toFloat(), 0f, 0f), RTPose(0f, 0f, 0f), null)
 
-/** Pretends to be the server, so the test decides when and what it answers. */
+/** A fake server, so the test decides when and what it answers. */
 class FakeApiService : RobotSessionApiService {
     var send: (RTRobotMsg) -> Unit = {}
     var failWith: ApiServiceFailure? = null

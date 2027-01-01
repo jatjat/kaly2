@@ -20,7 +20,7 @@ import java.net.Socket
 import java.util.concurrent.TimeUnit
 import java.util.regex.Pattern
 
-/** Taps through the installed app like a person. pretend_robot.py plays the robot. */
+/** Taps through the installed app like a person. fake_robot.py plays the robot. */
 @RunWith(AndroidJUnit4::class)
 class RobotAppTest {
     private val APP = "ca.joelathiessen.kaly2.android"
@@ -32,7 +32,7 @@ class RobotAppTest {
     private val MAX_ANIMATION_MS = 1500L
     private val phone = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
 
-    /** Sends a word to the pretend robot. 10.0.2.2 is the computer the emulator runs on. */
+    /** Sends a word to the fake robot. 10.0.2.2 is the computer the emulator runs on. */
     private fun robot(word: String) = Socket("10.0.2.2", 8123).use {
         it.getOutputStream().write("$word\n".toByteArray())
         it.getInputStream().bufferedReader().readLine()

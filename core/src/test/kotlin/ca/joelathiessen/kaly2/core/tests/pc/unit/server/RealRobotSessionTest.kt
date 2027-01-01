@@ -21,12 +21,17 @@ import kotlin.concurrent.thread
 class RealRobotSessionTest {
     private val STEPS = 8L
 
+    private val TRIES_BEFORE_CONNECTING = 3
+    // kaly2 looks every 10 ms if the sensor is turning
+    private val SENSOR_TURN_NS = TimeUnit.MILLISECONDS.toNanos(50)
+
+    /** Sends its lines as fast as kaly2 reads them. */
     private class FakeBluetooth(
         private val toRobot: StringWriter = StringWriter(),
-        private val connectsAfterMs: Long = 0,
+        private val failedTries: Int = 0,
         nextLine: (Int) -> String
     ) : SerialConnectionCreator {
-        private val firstTry by lazy { System.nanoTime() }
+        private var tries = 0
         private val fromRobot = PipedWriter()
         private val reader = BufferedReader(PipedReader(fromRobot))
 
@@ -36,12 +41,11 @@ class RealRobotSessionTest {
                 while (true) {
                     fromRobot.write(nextLine(count++) + "\n")
                     fromRobot.flush()
-                    Thread.sleep(5) // a real robot takes time between its readings, too
                 }
             }
         }
 
-        override fun createConnection() = if (firstTry + connectsAfterMs * 1_000_000 > System.nanoTime()) null else object : SerialConnection {
+        override fun createConnection() = if (tries++ < failedTries) null else object : SerialConnection {
             override val outputWriter = BufferedWriter(toRobot)
             override val inputReader = reader
             override fun close() {}
@@ -50,17 +54,15 @@ class RealRobotSessionTest {
 
     @Test
     fun aRealRobotRunsAndItsSavedRunReplays() {
-        // The pretend EV3 turns its sensor only when told to
+        // The fake EV3 turns its sensor only when told to
         val toRobot = StringWriter()
-        var timesAsked = 0
-        var linesSpinning = 0
-        val robot = FakeBluetooth(toRobot, connectsAfterMs = 300) {
-            val asked = toRobot.toString().split("RobotSpinner").size - 1
-            if (asked > timesAsked) {
-                timesAsked = asked
-                linesSpinning = 10
-            }
-            """{"steerAngle":0.0,"sensorAngle":0.0,"sensorSpinning":${linesSpinning-- > 0},"travelAngle":0.01,"travelSpeed":0.0}"""
+        var charactersSeen = 0
+        var turningUntil = System.nanoTime()
+        val robot = FakeBluetooth(toRobot, TRIES_BEFORE_CONNECTING) {
+            val newCommands = toRobot.buffer.substring(charactersSeen)
+            charactersSeen += newCommands.length
+            if (newCommands.contains("RobotSpinner")) turningUntil = System.nanoTime() + SENSOR_TURN_NS
+            """{"steerAngle":0.0,"sensorAngle":0.0,"sensorSpinning":${System.nanoTime() < turningUntil},"travelAngle":0.01,"travelSpeed":0.0}"""
         }
         val sensor = FakeBluetooth { "${50 + it % 7}.0" }
         val server = KalyServer(null, robot, sensor, PersistentStorage.DbInitTypes.IN_MEMORY_DB, minRealStepTime = 0)
