@@ -13,8 +13,8 @@ SEND_TOOLS=${2:-no}
 SAVE_MACHINE=${SAVE_MACHINE:-none-available}
 BB_VERSION=5.0.518
 BB_SHA256=3208a2d0e0ef13939f8602f53a377c8772cecfdda7dd4d344404aeae707ff522
-# The same image that BuildBuddy's other machines use, see BUILD.bazel
-IMAGE=docker://gcr.io/flame-public/rbe-ubuntu24-04@sha256:5f0c01e5f6d79e58d7a996330de33aa38ce599bf8431eaf27521e7602daadf50
+# The image that BUILD.bazel gives BuildBuddy's other machines
+IMAGE=$(grep -o -m1 'docker://[^"]*' BUILD.bazel)
 CORES=16
 MEMORY=32GB
 bb="$RUNNER_TEMP/bb"

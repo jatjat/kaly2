@@ -53,6 +53,13 @@ jobs:
       website: ${{ steps.refs.outputs.website }}
       slug: ${{ steps.refs.outputs.slug }}
     steps:
+      # The first gcloud command reads all of gcloud from the disk, and the deploys below use it
+      - name: Load the Cloud Run CLI during the build
+        id: warm_cli
+        if: github.ref != 'refs/heads/master'
+        background: true
+        run: gcloud run deploy --help > /dev/null
+
       - name: Pick versions to test together
         id: refs
         # This commit, plus the other repo's branch of the same name if it has
@@ -183,12 +190,6 @@ jobs:
           if docker buildx imagetools create --prefer-index=false --tag "$image:$GITHUB_SHA" --tag "$image:master" "$tested"; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
-
-      - name: Load the Cloud Run CLI during the build
-        id: warm_cli
-        if: github.ref != 'refs/heads/master'
-        background: true
-        run: gcloud run deploy --help > /dev/null
 
       # Skipping this skips the steps below that need its outputs, too
       - name: Use the other repo's image if its CI already built it
@@ -657,8 +658,9 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with: *device_cache
 
-  # Branches build on copies of these machines. New ones are only needed when kaly2's dependencies or Bazel
-  # settings change, because branches get the results of master's builds from BuildBuddy's cache
+  # Branches build on copies of these machines. This saves new ones when kaly2's dependencies or Bazel settings
+  # change, and after a break: GitHub deletes caches that weren't used for a week. Other changes don't need new
+  # machines, because branches get the results of earlier builds from BuildBuddy's cache
   warm-machines:
     name: Save BuildBuddy machines for new branches
     if: github.repository == 'jatjat/kaly2' && github.ref == 'refs/heads/master' && github.event_name != 'delete'
