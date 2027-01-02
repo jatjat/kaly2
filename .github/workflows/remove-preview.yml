@@ -1,0 +1,50 @@
+# Removes a branch's preview when the branch is deleted, in this repo and in the website's:
+# jatjat/joelathiessen.ca has a short remove-preview.yml that runs this file.
+name: Remove preview
+run-name: Remove preview of ${{ github.event.ref }}
+
+on:
+  delete:
+  workflow_call:
+    secrets:
+      GCP_PROJECT:
+        required: true
+      GCP_PROJECT_NUMBER:
+        required: true
+
+permissions:
+  id-token: write
+
+jobs:
+  remove:
+    name: Remove
+    if: github.event.ref_type == 'branch'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Sign in to Google Cloud
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: projects/${{ secrets.GCP_PROJECT_NUMBER }}/locations/global/workloadIdentityPools/github/providers/github
+          service_account: ci-build@${{ secrets.GCP_PROJECT }}.iam.gserviceaccount.com
+
+      # GitHub's machines come with gcloud, which uses the sign-in above
+      - name: Remove the preview
+        env:
+          BRANCH: ${{ github.event.ref }}
+          # A repository secret, so GitHub hides it in the public logs
+          PROJECT: ${{ secrets.GCP_PROJECT }}
+        run: |
+          # Fails if something else changes the previews at the same moment, like the same job for
+          # another deleted branch. So this tries 3 times, and not all of them at the same moment again
+          remove() {
+            for _ in 1 2 3; do
+              gcloud run services update-traffic "$1" --remove-tags "$2" --project "$PROJECT" --region us-central1 --quiet && return
+              sleep $((5 + RANDOM % 20))
+            done
+            return 1
+          }
+          slug=$(printf %s "$BRANCH" | tr A-Z a-z | tr -c a-z0-9 - | cut -c1-28 | sed 's/-*$//')
+          tag=$([ "$GITHUB_REPOSITORY" = jatjat/kaly2 ] && echo "k-$slug" || echo "w-$slug")
+          failed=0
+          for service in kaly2-preview website-preview; do remove "$service" "$tag" || failed=1; done
+          exit $failed

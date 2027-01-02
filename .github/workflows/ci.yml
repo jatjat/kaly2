@@ -4,13 +4,12 @@
 # preview on Cloud Run, which also hosts the live site, and tests them there.
 # On master, CI starts the new version on Cloud Run without giving it to visitors, tests it, and
 # then switches visitors to it.
-# Deleting a branch removes its preview.
+# Deleting a branch removes its preview, see remove-preview.yml.
 name: CI
 
 on:
   push:
     branches: ["**"]
-  delete:
   workflow_dispatch:
   workflow_call:
     secrets:
@@ -39,8 +38,7 @@ env:
 
 jobs:
   test-together:
-    name: Build and test website with kaly2
-    if: github.event_name != 'delete'
+    name: Test
     runs-on: ubuntu-24.04
     # Long enough to build everything from nothing. After a long break, no cache has anything left
     timeout-minutes: &time_limit 15
@@ -79,7 +77,8 @@ jobs:
           other_tag=$([ "$other_ref" = master ] && echo master || echo "branch-$slug")
           printf '%s\n' "website=$website" "kaly2=$kaly2" "slug=$slug" "this=$this" "other=$other" "other_tag=$other_tag" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out the website
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         id: checkout_website
         background: true
         with:
@@ -88,7 +87,8 @@ jobs:
           path: website
           persist-credentials: false
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out kaly2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: jatjat/kaly2
           ref: ${{ steps.refs.outputs.kaly2 }}
@@ -121,13 +121,15 @@ jobs:
         wait: [checkout_website]
 
       # GitHub's machines come with other versions of Node than the one in the website's .nvmrc
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         id: node
         background: true
         with:
           node-version-file: website/.nvmrc
 
       - &auth
+        name: Sign in to Google Cloud
         id: auth
         uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
@@ -136,6 +138,7 @@ jobs:
           token_format: access_token
 
       - &login
+        name: Sign in to the image registry
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: us-central1-docker.pkg.dev
@@ -240,7 +243,8 @@ jobs:
           fi
 
       # Branches get a preview, in this same job (same account) to skip a second job's startup
-      - id: secrets
+      - name: Get the site key
+        id: secrets
         if: github.ref != 'refs/heads/master'
         uses: google-github-actions/get-secretmanager-secrets@bc9c54b29fdffb8a47776820a7d26e77b379d262 # v3.0.0
         with:
@@ -309,7 +313,8 @@ jobs:
       - name: Wait for the files
         wait: [fallback_tools, files]
 
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Set up the image builder
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         if: steps.reuse.outputs.build_website == 'true'
         with:
           # The runner is thrown away anyway; skips ~15 s of teardown
@@ -504,8 +509,8 @@ jobs:
   # The emulated phone uses all of a machine's CPUs, so this job has a machine of its own. New branches
   # can only use the GitHub caches that master saved, so this job always runs on master
   android:
-    name: Test the Android app
-    if: github.repository == 'jatjat/kaly2' && github.event_name != 'delete'
+    name: Android test
+    if: github.repository == 'jatjat/kaly2'
     runs-on: ubuntu-24.04
     timeout-minutes: *time_limit
     concurrency:
@@ -550,7 +555,8 @@ jobs:
         with: &device_cache
           path: ~/.android/avd
           key: clean-phone-android-36-aosp_atd-x86_64-540x1200-settings-v14
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out kaly2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: kaly2
           persist-credentials: false
@@ -562,7 +568,7 @@ jobs:
         working-directory: kaly2
         env:
           BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_WARM_KEY }}
-          # On master, the job "Save BuildBuddy machines for new branches" saves this machine
+          # On master, the job "Warm up machines" saves this machine
           SAVE_MACHINE: ${{ github.ref == 'refs/heads/master' && 'never' || 'none-available' }}
         run: .github/warm-machine.sh phone
       # Java, Python and the libraries that the phone test runs with. Their checksum is in the cache's name
@@ -662,12 +668,13 @@ jobs:
   # change, and after a break: GitHub deletes caches that weren't used for a week. Other changes don't need new
   # machines, because branches get the results of earlier builds from BuildBuddy's cache
   warm-machines:
-    name: Save BuildBuddy machines for new branches
-    if: github.repository == 'jatjat/kaly2' && github.ref == 'refs/heads/master' && github.event_name != 'delete'
+    name: Warm up machines
+    if: github.repository == 'jatjat/kaly2' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
     timeout-minutes: *time_limit
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out kaly2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: kaly2
           persist-credentials: false
@@ -687,10 +694,10 @@ jobs:
           for machine in $(jobs -p); do wait "$machine"; done
 
   deploy:
-    name: Deploy to Cloud Run
+    name: Deploy
     # Doesn't deploy if one of these jobs failed. The website's CI skips the Android job, and still deploys
     needs: [test-together, android]
-    if: "!failure() && !cancelled() && github.ref == 'refs/heads/master' && github.event_name != 'delete'"
+    if: "!failure() && !cancelled() && github.ref == 'refs/heads/master'"
     runs-on: ubuntu-24.04
     # This job has no time limit. If it were stopped right after visitors got the new version, it couldn't go
     # back to the old one
@@ -701,23 +708,27 @@ jobs:
       SITE_URL: https://website-${{ secrets.GCP_PROJECT_NUMBER }}.us-central1.run.app
     steps:
       # The end-to-end tests are in the website's repo
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out the website and its tests
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: jatjat/joelathiessen.ca
           ref: master
           path: website
           persist-credentials: false
 
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: website/.nvmrc
 
-      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+      - name: Sign in to Google Cloud
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
           workload_identity_provider: projects/${{ secrets.GCP_PROJECT_NUMBER }}/locations/global/workloadIdentityPools/github/providers/github
           service_account: ci-deploy-prod@${{ secrets.GCP_PROJECT }}.iam.gserviceaccount.com
 
-      - id: secrets
+      - name: Get the site key
+        id: secrets
         uses: google-github-actions/get-secretmanager-secrets@bc9c54b29fdffb8a47776820a7d26e77b379d262 # v3.0.0
         with:
           secrets: site_key:${{ secrets.GCP_PROJECT }}/site-key
@@ -793,33 +804,3 @@ jobs:
             visitors_get "$BEFORE"
             exit 1
           fi
-
-  remove-preview:
-    name: Remove the preview
-    if: github.event_name == 'delete' && github.event.ref_type == 'branch'
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
-        with:
-          workload_identity_provider: projects/${{ secrets.GCP_PROJECT_NUMBER }}/locations/global/workloadIdentityPools/github/providers/github
-          service_account: ci-build@${{ secrets.GCP_PROJECT }}.iam.gserviceaccount.com
-
-      # GitHub's machines come with gcloud, which uses the sign-in above
-      - name: Remove the deleted branch's preview
-        env:
-          BRANCH: ${{ github.event.ref }}
-        run: |
-          # Fails if something else changes the previews at the same moment, like the same job for
-          # another deleted branch. So this tries 3 times, and not all of them at the same moment again
-          remove() {
-            for _ in 1 2 3; do
-              gcloud run services update-traffic "$1" --remove-tags "$2" --project "$PROJECT" --region us-central1 --quiet && return
-              sleep $((5 + RANDOM % 20))
-            done
-            return 1
-          }
-          slug=$(printf %s "$BRANCH" | tr A-Z a-z | tr -c a-z0-9 - | cut -c1-28 | sed 's/-*$//')
-          tag=$([ "$GITHUB_REPOSITORY" = jatjat/kaly2 ] && echo "k-$slug" || echo "w-$slug")
-          failed=0
-          for service in kaly2-preview website-preview; do remove "$service" "$tag" || failed=1; done
-          exit $failed
