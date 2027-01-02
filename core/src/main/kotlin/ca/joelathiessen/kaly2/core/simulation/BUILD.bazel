@@ -1,9 +1,13 @@
-load("//tools:kotlin.bzl", "kotlin_library")
+load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_library")
+load("@rules_kotlin//kotlin:lint.bzl", "ktlint_test")
 
-kotlin_library(
+kt_jvm_library(
     name = "simulation",
+    srcs = glob(["*.kt"]),
+    visibility = ["//:__subpackages__"],
     runtime_deps = ["//core:images"],
     deps = [
+        "//core:ev3classes",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/featuredetector",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/map",
@@ -14,6 +18,11 @@ kotlin_library(
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util/image",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util/itractor",
-        "//core:ev3classes",
     ],
+)
+
+ktlint_test(
+    name = "ktlint",
+    srcs = glob(["*.kt"]),
+    config = "//:ktlint_config",
 )

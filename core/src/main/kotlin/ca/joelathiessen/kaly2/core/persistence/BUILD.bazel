@@ -1,9 +1,11 @@
-load("//tools:kotlin.bzl", "kotlin_library")
+load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_library")
+load("@rules_kotlin//kotlin:lint.bzl", "ktlint_test")
 
-kotlin_library(
+kt_jvm_library(
     name = "persistence",
+    srcs = glob(["*.kt"]),
+    visibility = ["//:__subpackages__"],
     deps = [
-        "@maven//:joda_time_joda_time",
         "//core:ev3classes",
         "//core:exposed",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core",
@@ -13,5 +15,12 @@ kotlin_library(
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/persistence/tables",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/slam",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/subconscious",
+        "@maven//:joda_time_joda_time",
     ],
+)
+
+ktlint_test(
+    name = "ktlint",
+    srcs = glob(["*.kt"]),
+    config = "//:ktlint_config",
 )

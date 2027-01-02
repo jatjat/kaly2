@@ -49,14 +49,14 @@ Each test has a size. Small ones only use memory, medium ones may also use a dat
 ```
 bazel test //... --test_size_filters=small
 ```
-Each package has its own tests. To run one class of them:
+Each test class has its own target. To run one of them:
 ```
-bazel test //core/src/test/kotlin/ca/joelathiessen/kaly2/core/tests/pc/unit/planner:small --test_filter=LapGoalsTest
+bazel test //core/src/test/kotlin/ca/joelathiessen/kaly2/core/tests/pc/unit/planner:LapGoalsTest
 ```
 
 To fix the code style:
 ```
-bazel run --config=format //:ktlint_format
+bazel run --config=format //:ktlint -- -F 'checks/**/*.kt' 'core/**/*.kt' 'desktop/**/*.kt' 'ev3/**/*.kt'
 ```
 
 To copy the EV3 program to a brick running leJOS with Java 8, and start it (leave out `-r` to only copy it):

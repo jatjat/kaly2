@@ -1,5 +1,14 @@
-load("//tools:kotlin.bzl", "kotlin_library")
+load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_library")
+load("@rules_kotlin//kotlin:lint.bzl", "ktlint_test")
 
-kotlin_library(
+kt_jvm_library(
     name = "itractor",
+    srcs = glob(["*.kt"]),
+    visibility = ["//:__subpackages__"],
+)
+
+ktlint_test(
+    name = "ktlint",
+    srcs = glob(["*.kt"]),
+    config = "//:ktlint_config",
 )

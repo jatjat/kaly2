@@ -1,11 +1,22 @@
-load("//tools:kotlin.bzl", "kotlin_tests")
+load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_test")
+load("@rules_kotlin//kotlin:lint.bzl", "ktlint_test")
 
-kotlin_tests(
+kt_jvm_test(
+    name = "RealPilotTest",
     size = "small",
-    srcs = glob(["*Test.kt"]),
+    srcs = ["RealPilotTest.kt"],
+    kotlinc_opts = "//core:mockito_kotlin_options",
+    test_class = "ca.joelathiessen.kaly2.core.tests.pc.unit.ev3.RealPilotTest",
     deps = [
+        "//core:junit_and_mockito",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/ev3",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/odometry",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/subconscious",
     ],
+)
+
+ktlint_test(
+    name = "ktlint",
+    srcs = glob(["*.kt"]),
+    config = "//:ktlint_config",
 )

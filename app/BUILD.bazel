@@ -3,12 +3,6 @@ load("@rules_java//java:java_library.bzl", "java_library")
 load("@rules_java//java:java_plugin.bzl", "java_plugin")
 load("@rules_kotlin//kotlin:android.bzl", "kt_android_library", "kt_android_local_test")
 
-filegroup(
-    name = "kotlin_files",
-    srcs = glob(["src/**/*.kt"]),
-    visibility = ["//checks:__pkg__"],
-)
-
 # These need the Android SDK, so bazel test //... leaves them out
 MANUAL = ["manual"]
 
@@ -44,7 +38,11 @@ java_library(
 
 kt_android_library(
     name = "app",
-    srcs = glob(["src/main/kotlin/**/*.kt"]),
+    srcs = glob([
+        "src/main/kotlin/ca/joelathiessen/kaly2/android/*.kt",
+        "src/main/kotlin/ca/joelathiessen/kaly2/android/repository/*.kt",
+        "src/main/kotlin/ca/joelathiessen/kaly2/android/ui/main/*.kt",
+    ]),
     custom_package = "ca.joelathiessen.kaly2.android",
     manifest = "src/main/AndroidManifest.xml",
     resource_files = glob(["src/main/res/**"]),
@@ -87,7 +85,11 @@ genrule(
 kt_android_library(
     name = "test_files",
     testonly = True,
-    srcs = glob(["src/test/kotlin/**/*.kt"]),
+    srcs = glob([
+        "src/test/kotlin/ca/joelathiessen/kaly2/android/*.kt",
+        "src/test/kotlin/ca/joelathiessen/kaly2/android/repository/*.kt",
+        "src/test/kotlin/ca/joelathiessen/kaly2/android/ui/main/*.kt",
+    ]),
     custom_package = "ca.joelathiessen.kaly2.android.tests",
     tags = MANUAL,
     deps = [

@@ -1,20 +1,37 @@
-load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_library")
-load("//tools:kotlin.bzl", "kotlin_tests")
+load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_library", "kt_jvm_test")
+load("@rules_kotlin//kotlin:lint.bzl", "ktlint_test")
 
-kotlin_tests(
+kt_jvm_test(
+    name = "ItrActorChannelTest",
     size = "small",
-    srcs = glob(["*Test.kt"], exclude = ["ItrActorThreadedHostTest.kt"]),
+    srcs = ["ItrActorChannelTest.kt"],
+    test_class = "ca.joelathiessen.kaly2.core.tests.pc.unit.util.itractor.ItrActorChannelTest",
     deps = [
-        ":sample",
+        "//core:junit_and_mockito",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util/itractor",
     ],
 )
 
-kotlin_tests(
-    size = "medium",
-    srcs = ["ItrActorThreadedHostTest.kt"],
+kt_jvm_test(
+    name = "ItrActorTest",
+    size = "small",
+    srcs = ["ItrActorTest.kt"],
+    test_class = "ca.joelathiessen.kaly2.core.tests.pc.unit.util.itractor.ItrActorTest",
     deps = [
         ":sample",
+        "//core:junit_and_mockito",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util/itractor",
+    ],
+)
+
+kt_jvm_test(
+    name = "ItrActorThreadedHostTest",
+    size = "medium",
+    srcs = ["ItrActorThreadedHostTest.kt"],
+    test_class = "ca.joelathiessen.kaly2.core.tests.pc.unit.util.itractor.ItrActorThreadedHostTest",
+    deps = [
+        ":sample",
+        "//core:junit_and_mockito",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util/itractor",
     ],
 )
@@ -24,4 +41,10 @@ kt_jvm_library(
     testonly = True,
     srcs = ["ItrActorSampleImpl.kt"],
     deps = ["//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util/itractor"],
+)
+
+ktlint_test(
+    name = "ktlint",
+    srcs = glob(["*.kt"]),
+    config = "//:ktlint_config",
 )

@@ -1,11 +1,16 @@
-load("//tools:kotlin.bzl", "kotlin_tests")
+load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_test")
+load("@rules_kotlin//kotlin:lint.bzl", "ktlint_test")
 
-kotlin_tests(
+kt_jvm_test(
+    name = "ReplayerTest",
     size = "medium",
-    shard_count = 2,
-    srcs = glob(["*Test.kt"]),
+    srcs = ["ReplayerTest.kt"],
+    test_class = "ca.joelathiessen.kaly2.core.tests.pc.unit.recording.ReplayerTest",
+    runtime_deps = ["//core:database_drivers"],
     deps = [
-        "@maven//:joda_time_joda_time",
+        "//core:ev3classes",
+        "//core:exposed",
+        "//core:junit_and_mockito",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/featuredetector",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/map",
@@ -18,4 +23,10 @@ kotlin_tests(
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util/itractor",
     ],
+)
+
+ktlint_test(
+    name = "ktlint",
+    srcs = glob(["*.kt"]),
+    config = "//:ktlint_config",
 )

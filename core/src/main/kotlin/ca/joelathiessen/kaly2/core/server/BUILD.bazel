@@ -1,9 +1,14 @@
-load("//tools:kotlin.bzl", "kotlin_library")
+load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_library")
+load("@rules_kotlin//kotlin:lint.bzl", "ktlint_test")
 
-kotlin_library(
+kt_jvm_library(
     name = "server",
+    srcs = glob(["*.kt"]),
+    visibility = ["//:__subpackages__"],
     runtime_deps = ["@maven//:io_grpc_grpc_okhttp"],
     deps = [
+        "//core:ev3classes",
+        "//core:session_service",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/ev3",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/featuredetector",
@@ -19,11 +24,15 @@ kotlin_library(
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util/image",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util/itractor",
-        "//core:ev3classes",
-        "//core:session_service",
         "@maven//:com_google_protobuf_protobuf_javalite",
         "@maven//:io_grpc_grpc_api",
         "@maven//:io_grpc_grpc_stub",
         "@maven//:joda_time_joda_time",
     ],
+)
+
+ktlint_test(
+    name = "ktlint",
+    srcs = glob(["*.kt"]),
+    config = "//:ktlint_config",
 )

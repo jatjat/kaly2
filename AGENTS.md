@@ -10,4 +10,6 @@ In CI, zero-change builds must not take over a minute. On average, a build with 
 
 Only a human may raise CI's time limits.
 
+Follow Google's conventions for Bazel, like a `BUILD.bazel` in each folder and standard rules instead of our own: https://bazel.build/build/style-guide
+
 Never delete Bazel's outputs or caches with `rm -rf`: that can break Bazel. Remove a checkout's outputs with `bazel clean`, and let Bazel trim a disk cache itself, with `--experimental_disk_cache_gc_max_size`.

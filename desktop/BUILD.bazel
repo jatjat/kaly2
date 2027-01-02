@@ -1,22 +1,23 @@
 load("@rules_java//java:java_binary.bzl", "java_binary")
 load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_library", "kt_jvm_test")
-
-filegroup(
-    name = "kotlin_files",
-    srcs = glob(["src/**/*.kt"]),
-    visibility = [
-        "//:__pkg__",
-        "//checks:__pkg__",
-    ],
-)
+load("@rules_kotlin//kotlin:lint.bzl", "ktlint_test")
 
 kt_jvm_library(
     name = "window",
-    srcs = glob(["src/main/kotlin/**/*.kt"]),
+    srcs = glob(["src/main/kotlin/ca/joelathiessen/kaly2/desktop/*.kt"]),
     deps = [
         "//core",
         "//core:ev3classes",
     ],
+)
+
+ktlint_test(
+    name = "ktlint",
+    srcs = glob([
+        "src/main/kotlin/ca/joelathiessen/kaly2/desktop/*.kt",
+        "src/test/kotlin/ca/joelathiessen/kaly2/desktop/*.kt",
+    ]),
+    config = "//:ktlint_config",
 )
 
 # bazel run //desktop
@@ -46,6 +47,8 @@ kt_jvm_test(
     exec_properties = {
         "container-image": "docker://docker.io/library/eclipse-temurin@sha256:24dd15ea22d69a0e802f9ed1dea120a2778de842c327586c9395e47d57a8f788",
     },
+    # It draws into a picture, so it needs no screen. Without this, a Mac shows a Java icon in the Dock
+    jvm_flags = ["-Djava.awt.headless=true"],
     test_class = "ca.joelathiessen.kaly2.desktop.MapViewTest",
     deps = [
         ":window",

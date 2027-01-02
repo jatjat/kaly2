@@ -1,7 +1,10 @@
-load("//tools:kotlin.bzl", "kotlin_library")
+load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_library")
+load("@rules_kotlin//kotlin:lint.bzl", "ktlint_test")
 
-kotlin_library(
+kt_jvm_library(
     name = "map",
+    srcs = glob(["*.kt"]),
+    visibility = ["//:__subpackages__"],
     deps = [
         "//core:ev3classes",
         "//core:kdtree",
@@ -9,4 +12,10 @@ kotlin_library(
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/odometry",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util",
     ],
+)
+
+ktlint_test(
+    name = "ktlint",
+    srcs = glob(["*.kt"]),
+    config = "//:ktlint_config",
 )

@@ -1,22 +1,60 @@
-load("//tools:kotlin.bzl", "kotlin_tests")
+load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_test")
+load("@rules_kotlin//kotlin:lint.bzl", "ktlint_test")
 
-kotlin_tests(
+kt_jvm_test(
+    name = "LocalPlannerTest",
     size = "small",
-    srcs = glob(["*Test.kt"], exclude = ["SubconsciousTest.kt"]),
+    srcs = ["LocalPlannerTest.kt"],
+    test_class = "ca.joelathiessen.kaly2.core.tests.pc.unit.subconscious.LocalPlannerTest",
     deps = [
+        "//core:junit_and_mockito",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/measurement",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/odometry",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/subconscious",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util",
-        "//core/src/test/kotlin/ca/joelathiessen/kaly2/core/tests/pc/unit/util:test_util",
     ],
 )
 
-kotlin_tests(
+kt_jvm_test(
+    name = "PointAheadTest",
+    size = "small",
+    srcs = ["PointAheadTest.kt"],
+    test_class = "ca.joelathiessen.kaly2.core.tests.pc.unit.subconscious.PointAheadTest",
+    deps = [
+        "//core:junit_and_mockito",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/odometry",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/subconscious",
+    ],
+)
+
+kt_jvm_test(
+    name = "SimulatedPilotTest",
+    size = "small",
+    srcs = ["SimulatedPilotTest.kt"],
+    test_class = "ca.joelathiessen.kaly2.core.tests.pc.unit.subconscious.SimulatedPilotTest",
+    deps = [
+        "//core:junit_and_mockito",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/odometry",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/subconscious",
+    ],
+)
+
+kt_jvm_test(
+    name = "SubconsciousTest",
     size = "medium",
     srcs = ["SubconsciousTest.kt"],
+    kotlinc_opts = "//core:mockito_kotlin_options",
+    test_class = "ca.joelathiessen.kaly2.core.tests.pc.unit.subconscious.SubconsciousTest",
     deps = [
+        "//core:ev3classes",
+        "//core:junit_and_mockito",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/measurement",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/subconscious",
     ],
+)
+
+ktlint_test(
+    name = "ktlint",
+    srcs = glob(["*.kt"]),
+    config = "//:ktlint_config",
 )

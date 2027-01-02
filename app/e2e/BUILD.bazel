@@ -3,12 +3,6 @@ load("@rules_kotlin//kotlin:android.bzl", "kt_android_library")
 load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_test")
 load("@rules_python//python:py_binary.bzl", "py_binary")
 
-filegroup(
-    name = "kotlin_files",
-    srcs = glob(["*.kt"]),
-    visibility = ["//checks:__pkg__"],
-)
-
 # Start an emulator with -wipe-data -packet-streamer-endpoint default, then: bazel test //app:emulator_tests
 kt_jvm_test(
     name = "e2e",

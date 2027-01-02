@@ -1,7 +1,10 @@
-load("//tools:kotlin.bzl", "kotlin_library")
+load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_library")
+load("@rules_kotlin//kotlin:lint.bzl", "ktlint_test")
 
-kotlin_library(
+kt_jvm_library(
     name = "core",
+    srcs = glob(["*.kt"]),
+    visibility = ["//:__subpackages__"],
     deps = [
         "//core:ev3classes",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/featuredetector",
@@ -15,4 +18,10 @@ kotlin_library(
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util/itractor",
     ],
+)
+
+ktlint_test(
+    name = "ktlint",
+    srcs = glob(["*.kt"]),
+    config = "//:ktlint_config",
 )

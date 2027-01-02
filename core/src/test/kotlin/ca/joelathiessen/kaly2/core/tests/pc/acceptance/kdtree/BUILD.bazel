@@ -1,9 +1,30 @@
-load("//tools:kotlin.bzl", "kotlin_tests")
+load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_test")
+load("@rules_kotlin//kotlin:lint.bzl", "ktlint_test")
 
-kotlin_tests(
+kt_jvm_test(
+    name = "KdTreeRandomTest",
     size = "small",
-    srcs = glob(["*Test.kt"]),
+    srcs = ["KdTreeRandomTest.kt"],
+    test_class = "ca.joelathiessen.kaly2.core.tests.pc.acceptance.kdtree.KdTreeRandomTest",
     deps = [
+        "//core:junit_and_mockito",
         "//core:kdtree",
     ],
+)
+
+kt_jvm_test(
+    name = "KdTreeTest",
+    size = "small",
+    srcs = ["KdTreeTest.kt"],
+    test_class = "ca.joelathiessen.kaly2.core.tests.pc.acceptance.kdtree.KdTreeTest",
+    deps = [
+        "//core:junit_and_mockito",
+        "//core:kdtree",
+    ],
+)
+
+ktlint_test(
+    name = "ktlint",
+    srcs = glob(["*.kt"]),
+    config = "//:ktlint_config",
 )
