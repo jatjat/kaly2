@@ -229,6 +229,8 @@ jobs:
             ~/.cache/bazel/*/*/external
             ~/.cache/bazel-tools
           key: bazel-tools-${{ hashFiles('kaly2/.bazelrc', 'kaly2/.bazelversion', 'kaly2/MODULE.bazel', 'kaly2/MODULE.bazel.lock', 'kaly2/*maven_install.json') }}
+          # After a change, the newest older cache still has most of the files
+          restore-keys: bazel-tools-
 
       # gcloud comes with GitHub's machines and uses the sign-in above
       - name: Fetch files kept out of git
