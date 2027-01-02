@@ -484,6 +484,22 @@ jobs:
           URL: ${{ steps.preview.outputs.url }}
         run: node website/ci/robot-demo-test.mjs "$URL"
 
+      # If a file isn't formatted, this shows what to change
+      - name: Check the format of Bazel's files
+        id: bazel_format
+        background: true
+        if: steps.refs.outputs.this == 'kaly2'
+        working-directory: kaly2
+        env:
+          VERSION: v10.3.0
+          BUILDIFIER_SHA256: 5593d3228f4b1d81a43d6f9672dccd9c09bb760352e5c990250475f03f541e0a
+        run: |
+          buildifier="$RUNNER_TEMP/buildifier"
+          curl -sSfL --retry 3 -o "$buildifier" "https://github.com/bazelbuild/buildtools/releases/download/$VERSION/buildifier-linux-amd64"
+          echo "$BUILDIFIER_SHA256  $buildifier" | sha256sum -c -
+          chmod +x "$buildifier"
+          git ls-files '*BUILD.bazel' MODULE.bazel | xargs "$buildifier" -mode=diff -lint=warn
+
       # Playwright uses the Chrome that's already installed on GitHub's machines
       - name: Use the preview in a browser
         if: github.ref != 'refs/heads/master'
@@ -494,7 +510,7 @@ jobs:
         run: npm test -- --workers=3 --fully-parallel
 
       - name: Wait for the other tests
-        wait: [robot, tests, branch_tag]
+        wait: [robot, tests, branch_tag, bazel_format]
 
       # Not if it was tested with the other repo's branch, which master doesn't have yet
       - name: Remember that these files passed
