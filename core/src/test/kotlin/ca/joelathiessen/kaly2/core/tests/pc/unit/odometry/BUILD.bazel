@@ -1,9 +1,19 @@
-load("//tools:kotlin.bzl", "kotlin_tests")
+load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_test")
+load("@rules_kotlin//kotlin:lint.bzl", "ktlint_test")
 
-kotlin_tests(
+kt_jvm_test(
+    name = "AccurateSlamOdometryTest",
     size = "small",
-    srcs = glob(["*Test.kt"]),
+    srcs = ["AccurateSlamOdometryTest.kt"],
+    test_class = "ca.joelathiessen.kaly2.core.tests.pc.unit.odometry.AccurateSlamOdometryTest",
     deps = [
+        "//core:junit_and_mockito",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/odometry",
     ],
+)
+
+ktlint_test(
+    name = "ktlint",
+    srcs = glob(["*.kt"]),
+    config = "//:ktlint_config",
 )

@@ -1,10 +1,19 @@
-load("//tools:kotlin.bzl", "kotlin_tests")
+load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_test")
+load("@rules_kotlin//kotlin:lint.bzl", "ktlint_test")
 
-kotlin_tests(
+kt_jvm_test(
+    name = "LinearPathSegmentTest",
     size = "small",
-    srcs = glob(["*Test.kt"]),
+    srcs = ["LinearPathSegmentTest.kt"],
+    test_class = "ca.joelathiessen.kaly2.core.tests.pc.unit.planner.linear.LinearPathSegmentTest",
     deps = [
-        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/map",
+        "//core:junit_and_mockito",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/planner",
     ],
+)
+
+ktlint_test(
+    name = "ktlint",
+    srcs = glob(["*.kt"]),
+    config = "//:ktlint_config",
 )

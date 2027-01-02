@@ -1,7 +1,5 @@
 load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_library")
-load("//tools:kotlin.bzl", "kotlin_files")
-
-kotlin_files()
+load("@rules_kotlin//kotlin:lint.bzl", "ktlint_test")
 
 kt_jvm_library(
     name = "test_util",
@@ -13,4 +11,10 @@ kt_jvm_library(
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/measurement",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util",
     ],
+)
+
+ktlint_test(
+    name = "ktlint",
+    srcs = glob(["*.kt"]),
+    config = "//:ktlint_config",
 )

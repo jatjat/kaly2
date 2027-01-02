@@ -1,6 +1,7 @@
 load("@rules_java//java:java_binary.bzl", "java_binary")
 load("@rules_java//java:java_import.bzl", "java_import")
 load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_library")
+load("@rules_kotlin//kotlin:lint.bzl", "ktlint_test")
 
 LEJOS = "//core:lib/leJOS_EV3_0.9.1-beta/lib/"
 
@@ -11,23 +12,20 @@ java_import(
     neverlink = True,
 )
 
-filegroup(
-    name = "kotlin_files",
-    srcs = glob(["src/**/*.kt"]),
-    visibility = [
-        "//:__pkg__",
-        "//checks:__pkg__",
-    ],
-)
-
 kt_jvm_library(
     name = "main_loop",
-    srcs = [":kotlin_files"],
+    srcs = glob(["src/main/kotlin/ca/joelathiessen/kaly2/ev3/*.kt"]),
     deps = [
         ":ev3classes",
         "@maven//:com_github_salomonbrys_kotson_kotson",
         "@maven//:com_google_code_gson_gson",
     ],
+)
+
+ktlint_test(
+    name = "ktlint",
+    srcs = glob(["src/main/kotlin/ca/joelathiessen/kaly2/ev3/*.kt"]),
+    config = "//:ktlint_config",
 )
 
 # bazel build //ev3:kaly2_deploy.jar makes the single jar that runs on the brick

@@ -1,10 +1,14 @@
-load("//tools:kotlin.bzl", "kotlin_tests")
+load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_test")
+load("@rules_kotlin//kotlin:lint.bzl", "ktlint_test")
 
-kotlin_tests(
+kt_jvm_test(
+    name = "FastSLAMTest",
     size = "small",
-    srcs = glob(["*Test.kt"]),
+    srcs = ["FastSLAMTest.kt"],
+    test_class = "ca.joelathiessen.kaly2.core.tests.pc.unit.slam.FastSLAMTest",
     deps = [
-        "@maven//:gov_nist_math_jama",
+        "//core:ev3classes",
+        "//core:junit_and_mockito",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/featuredetector",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/measurement",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/odometry",
@@ -12,4 +16,50 @@ kotlin_tests(
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/slam/landmarks",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util",
     ],
+)
+
+kt_jvm_test(
+    name = "FastUnbiasedResamplerTest",
+    size = "small",
+    srcs = ["FastUnbiasedResamplerTest.kt"],
+    test_class = "ca.joelathiessen.kaly2.core.tests.pc.unit.slam.FastUnbiasedResamplerTest",
+    deps = [
+        "//core:junit_and_mockito",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/odometry",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/slam",
+    ],
+)
+
+kt_jvm_test(
+    name = "LandmarksTreeTest",
+    size = "small",
+    srcs = ["LandmarksTreeTest.kt"],
+    test_class = "ca.joelathiessen.kaly2.core.tests.pc.unit.slam.LandmarksTreeTest",
+    deps = [
+        "//core:ev3classes",
+        "//core:junit_and_mockito",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/slam/landmarks",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util",
+    ],
+)
+
+kt_jvm_test(
+    name = "NNDataAssociatorTest",
+    size = "small",
+    srcs = ["NNDataAssociatorTest.kt"],
+    test_class = "ca.joelathiessen.kaly2.core.tests.pc.unit.slam.NNDataAssociatorTest",
+    deps = [
+        "//core:ev3classes",
+        "//core:junit_and_mockito",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/featuredetector",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/slam",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/slam/landmarks",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util",
+    ],
+)
+
+ktlint_test(
+    name = "ktlint",
+    srcs = glob(["*.kt"]),
+    config = "//:ktlint_config",
 )

@@ -29,12 +29,26 @@ class BannedCodeTest {
         }.toList()
     }
 
+    // Bazel only gives this test a link to MODULE.bazel, which shows where the checkout is
+    private val checkout = File("MODULE.bazel").canonicalFile.parentFile
+    private val files = listOf("app/src", "app/e2e", "core/src", "desktop/src", "ev3/src").flatMap { File(checkout, it).walkTopDown().toList() }
+
     @Test
     fun codeHasNoneOfThese() {
-        val files = listOf("app", "core", "desktop", "ev3").flatMap { File(it).walkTopDown().filter { file -> file.extension == "kt" }.toList() }
-        assertTrue("found only ${files.size} files to check", files.size > 150)
+        val code = files.filter { it.extension == "kt" }
+        assertTrue("found only ${code.size} files to check", code.size > 150)
 
-        assertEquals("", files.flatMap { problems(it.path, it.readText()) }.joinToString("\n"))
+        assertEquals("", code.flatMap { problems(it.relativeTo(checkout).path, it.readText()) }.joinToString("\n"))
+    }
+
+    @Test
+    fun everyTestIsListed() {
+        val tests = files.map { it.name }.filter { it.endsWith("Test.kt") }
+        val lists = files.filter { it.name == "BUILD.bazel" || it.name == "AllTests.kt" } + File(checkout, "desktop/BUILD.bazel")
+        val listed = lists.joinToString("\n") { it.readText() }
+        val forgotten = tests.filter { !listed.contains("$it\"") && !listed.contains(it.replace(".kt", "::class")) }
+
+        assertEquals("these tests never run, add them to their folder's BUILD.bazel, or the app's to AllTests.kt", emptyList<String>(), forgotten)
     }
 
     @Test

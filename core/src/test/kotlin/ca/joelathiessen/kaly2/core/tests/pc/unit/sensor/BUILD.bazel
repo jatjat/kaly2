@@ -1,11 +1,36 @@
-load("//tools:kotlin.bzl", "kotlin_tests")
+load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_test")
+load("@rules_kotlin//kotlin:lint.bzl", "ktlint_test")
 
-kotlin_tests(
+kt_jvm_test(
+    name = "SimSensorTest",
     size = "small",
-    srcs = glob(["*Test.kt"]),
+    srcs = ["SimSensorTest.kt"],
+    kotlinc_opts = "//core:mockito_kotlin_options",
+    test_class = "ca.joelathiessen.kaly2.core.tests.pc.unit.sensor.SimSensorTest",
     deps = [
+        "//core:ev3classes",
+        "//core:junit_and_mockito",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/odometry",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/subconscious",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util",
     ],
+)
+
+kt_jvm_test(
+    name = "SpinnerTest",
+    size = "small",
+    srcs = ["SpinnerTest.kt"],
+    test_class = "ca.joelathiessen.kaly2.core.tests.pc.unit.sensor.SpinnerTest",
+    deps = [
+        "//core:ev3classes",
+        "//core:junit_and_mockito",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/subconscious",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util",
+    ],
+)
+
+ktlint_test(
+    name = "ktlint",
+    srcs = glob(["*.kt"]),
+    config = "//:ktlint_config",
 )

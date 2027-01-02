@@ -1,12 +1,22 @@
-load("//tools:kotlin.bzl", "kotlin_tests")
+load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_test")
+load("@rules_kotlin//kotlin:lint.bzl", "ktlint_test")
 
-kotlin_tests(
+kt_jvm_test(
+    name = "GlobalMapTest",
     size = "small",
-    srcs = glob(["*Test.kt"]),
+    srcs = ["GlobalMapTest.kt"],
+    test_class = "ca.joelathiessen.kaly2.core.tests.pc.unit.map.GlobalMapTest",
     deps = [
+        "//core:junit_and_mockito",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/map",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/measurement",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/odometry",
         "//core/src/test/kotlin/ca/joelathiessen/kaly2/core/tests/pc/unit/util:test_util",
     ],
+)
+
+ktlint_test(
+    name = "ktlint",
+    srcs = glob(["*.kt"]),
+    config = "//:ktlint_config",
 )

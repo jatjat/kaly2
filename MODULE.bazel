@@ -2,8 +2,10 @@ module(name = "kaly2")
 
 # Has to come first for the Android tools' C++ code to build on a Mac
 bazel_dep(name = "apple_support", version = "1.24.5")
+
 # Only for the setting in .bazelrc that downloads protoc, which the Android rules use
 bazel_dep(name = "protobuf", version = "33.4")
+
 # For the machines that CI builds on, in BUILD.bazel
 bazel_dep(name = "platforms", version = "1.0.0")
 bazel_dep(name = "rules_android", version = "0.8.2")
@@ -20,6 +22,7 @@ buildbuddy = use_extension("@toolchains_buildbuddy//:extensions.bzl", "buildbudd
 buildbuddy.gcc_toolchain(gcc_major_version = "13")
 
 maven = use_extension("@rules_jvm_external//:extensions.bzl", "maven")
+
 # Named, because other modules add their own versions to the default list
 maven.install(
     name = "kaly2_maven",
@@ -45,8 +48,6 @@ maven.install(
         "org.mockito:mockito-core:5.25.0",
         "org.mockito.kotlin:mockito-kotlin:6.4.0",
     ],
-    # Exact versions and checksums of every jar; refresh with: bazel run @maven//:pin
-    lock_file = "//:maven_install.json",
     # The Kotlin standard library comes from the Kotlin rules, matching the compiler
     excluded_artifacts = [
         "org.jetbrains.kotlin:kotlin-reflect",
@@ -56,9 +57,10 @@ maven.install(
         "org.jetbrains.kotlin:kotlin-stdlib-jdk7",
         "org.jetbrains.kotlin:kotlin-stdlib-jdk8",
     ],
+    # Exact versions and checksums of every jar; refresh with: bazel run @maven//:pin
+    lock_file = "//:maven_install.json",
     repositories = ["https://repo1.maven.org/maven2"],
 )
-
 use_repo(maven, maven = "kaly2_maven")
 
 # The Android app's libraries, apart from the server's so they can't change its versions.
@@ -97,6 +99,7 @@ maven.install(
     ],
     use_starlark_android_rules = True,
 )
+
 # Dagger's compiler uses Guava, which would swap this for an empty version. The app doesn't
 # include Guava, so it would crash without the real one
 maven.artifact(
@@ -137,13 +140,6 @@ http_file(
     downloaded_file_path = "android-all-instrumented-17-robolectric-16653203-i7.jar",
     sha256 = "a0536dd688c5bd92c78f55c6f6e4e7565ada75534b196a62d9d3668485cdc4e9",
     url = "https://repo1.maven.org/maven2/org/robolectric/android-all-instrumented/17-robolectric-16653203-i7/android-all-instrumented-17-robolectric-16653203-i7.jar",
-)
-
-http_file(
-    name = "ktlint",
-    downloaded_file_path = "ktlint.jar",
-    sha256 = "863fb449dff3d682a28eef9d00efec86e7da80228a413a11d235eda7472478e5",
-    url = "https://github.com/ktlint/ktlint/releases/download/2.0.0/ktlint",
 )
 
 # Make the Java code for core/src/main/proto. The versions have to match the libraries above

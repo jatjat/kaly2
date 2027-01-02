@@ -1,14 +1,24 @@
-load("//tools:kotlin.bzl", "kotlin_tests")
+load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_test")
+load("@rules_kotlin//kotlin:lint.bzl", "ktlint_test")
 
-kotlin_tests(
+kt_jvm_test(
+    name = "SimulatedRobotTest",
     size = "small",
-    shard_count = 2,
-    srcs = glob(["*Test.kt"]),
+    srcs = ["SimulatedRobotTest.kt"],
+    test_class = "ca.joelathiessen.kaly2.core.tests.pc.unit.simulation.SimulatedRobotTest",
     deps = [
+        "//core:ev3classes",
+        "//core:junit_and_mockito",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/simulation",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/subconscious",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util",
         "//core/src/test/kotlin/ca/joelathiessen/kaly2/core/tests/pc/unit/util:test_util",
     ],
+)
+
+ktlint_test(
+    name = "ktlint",
+    srcs = glob(["*.kt"]),
+    config = "//:ktlint_config",
 )

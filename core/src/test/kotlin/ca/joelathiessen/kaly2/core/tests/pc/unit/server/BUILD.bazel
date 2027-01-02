@@ -1,21 +1,84 @@
-load("//tools:kotlin.bzl", "kotlin_tests")
+load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_test")
+load("@rules_kotlin//kotlin:lint.bzl", "ktlint_test")
 
-kotlin_tests(
+kt_jvm_test(
+    name = "KalySessionServiceTest",
     size = "medium",
-    shard_count = 2,
-    srcs = glob(["*Test.kt"]),
+    srcs = ["KalySessionServiceTest.kt"],
+    kotlinc_opts = "//core:mockito_kotlin_options",
+    test_class = "ca.joelathiessen.kaly2.core.tests.pc.unit.server.KalySessionServiceTest",
+    runtime_deps = ["//core:database_drivers"],
     deps = [
-        "@maven//:io_grpc_grpc_api",
-        "@maven//:io_grpc_grpc_stub",
+        "//core:junit_and_mockito",
         "//core:session_service",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/persistence",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/server",
+    ],
+)
+
+kt_jvm_test(
+    name = "ManyPagesTest",
+    size = "medium",
+    srcs = ["ManyPagesTest.kt"],
+    test_class = "ca.joelathiessen.kaly2.core.tests.pc.unit.server.ManyPagesTest",
+    runtime_deps = ["//core:database_drivers"],
+    deps = [
+        "//core:junit_and_mockito",
+        "//core:session_service",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/persistence",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/server",
+    ],
+)
+
+kt_jvm_test(
+    name = "RealRobotSessionTest",
+    size = "medium",
+    srcs = ["RealRobotSessionTest.kt"],
+    test_class = "ca.joelathiessen.kaly2.core.tests.pc.unit.server.RealRobotSessionTest",
+    runtime_deps = ["//core:database_drivers"],
+    deps = [
+        "//core:junit_and_mockito",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/ev3",
-        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/odometry",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/persistence",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/server",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/server/messages",
-        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/subconscious",
-        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/util",
+    ],
+)
+
+kt_jvm_test(
+    name = "SavedStepsTest",
+    size = "medium",
+    srcs = ["SavedStepsTest.kt"],
+    test_class = "ca.joelathiessen.kaly2.core.tests.pc.unit.server.SavedStepsTest",
+    runtime_deps = ["//core:database_drivers"],
+    deps = [
+        "//core:junit_and_mockito",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/persistence",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/server",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/server/messages",
         "//core/src/test/kotlin/ca/joelathiessen/kaly2/core/tests/pc/unit/util:test_util",
     ],
+)
+
+kt_jvm_test(
+    name = "SimSeedTest",
+    size = "medium",
+    srcs = ["SimSeedTest.kt"],
+    test_class = "ca.joelathiessen.kaly2.core.tests.pc.unit.server.SimSeedTest",
+    runtime_deps = ["//core:database_drivers"],
+    deps = [
+        "//core:junit_and_mockito",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/persistence",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/server",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/server/messages",
+    ],
+)
+
+ktlint_test(
+    name = "ktlint",
+    srcs = glob(["*.kt"]),
+    config = "//:ktlint_config",
 )

@@ -8,6 +8,8 @@ common --tool_java_runtime_version=remotejdk_25
 common --javacopt=-Xlint:-options
 
 test --test_output=errors
+# Tests can only reach other programs on the same computer
+test --nosandbox_default_allow_network
 
 # An edit inside a Kotlin library only rebuilds what uses it if its interface changed, like for Java
 common --define=experimental_use_abi_jars=1

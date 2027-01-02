@@ -1,11 +1,29 @@
-load("//tools:kotlin.bzl", "kotlin_tests")
+load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_test")
+load("@rules_kotlin//kotlin:lint.bzl", "ktlint_test")
 
-kotlin_tests(
+kt_jvm_test(
+    name = "PersistentStorageTest",
     size = "medium",
-    srcs = glob(["*Test.kt"]),
+    srcs = ["PersistentStorageTest.kt"],
+    test_class = "ca.joelathiessen.kaly2.core.tests.pc.unit.persistence.PersistentStorageTest",
+    runtime_deps = ["//core:database_drivers"],
     deps = [
-        "@maven//:joda_time_joda_time",
         "//core:exposed",
+        "//core:junit_and_mockito",
+        "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/persistence",
+    ],
+)
+
+kt_jvm_test(
+    name = "RobotStorageTest",
+    size = "medium",
+    srcs = ["RobotStorageTest.kt"],
+    test_class = "ca.joelathiessen.kaly2.core.tests.pc.unit.persistence.RobotStorageTest",
+    runtime_deps = ["//core:database_drivers"],
+    deps = [
+        "//core:ev3classes",
+        "//core:exposed",
+        "//core:junit_and_mockito",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/featuredetector",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/measurement",
@@ -14,4 +32,10 @@ kotlin_tests(
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/planner",
         "//core/src/main/kotlin/ca/joelathiessen/kaly2/core/subconscious",
     ],
+)
+
+ktlint_test(
+    name = "ktlint",
+    srcs = glob(["*.kt"]),
+    config = "//:ktlint_config",
 )

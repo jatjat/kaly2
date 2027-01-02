@@ -1,23 +1,18 @@
 load("@rules_kotlin//kotlin:jvm.bzl", "kt_jvm_test")
+load("@rules_kotlin//kotlin:lint.bzl", "ktlint_test")
 
 # Simple checks of the source and settings, for mistakes that were made before
-
-filegroup(
-    name = "kotlin_files",
-    srcs = glob(["*.kt"]),
-    visibility = ["//:__pkg__"],
-)
 
 kt_jvm_test(
     name = "BannedCodeTest",
     size = "small",
     srcs = ["BannedCodeTest.kt"],
-    data = [
-        "//app:kotlin_files",
-        "//app/e2e:kotlin_files",
-        "//core:kotlin_files",
-        "//desktop:kotlin_files",
-        "//ev3:kotlin_files",
+    data = ["//:MODULE.bazel"],
+    # It reads all the code in the checkout, which Bazel doesn't know about. So it has to run where
+    # the checkout is, and run again every time
+    tags = [
+        "external",
+        "local",
     ],
     test_class = "BannedCodeTest",
     deps = ["@maven//:junit_junit"],
@@ -30,4 +25,10 @@ kt_jvm_test(
     data = ["//:.github/workflows/ci.yml"],
     test_class = "DeploySettingsTest",
     deps = ["@maven//:junit_junit"],
+)
+
+ktlint_test(
+    name = "ktlint",
+    srcs = glob(["*.kt"]),
+    config = "//:ktlint_config",
 )

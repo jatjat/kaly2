@@ -1,8 +1,0 @@
-load("@rules_kotlin//kotlin:core.bzl", "kt_kotlinc_options")
-
-# Mockito needs Java 11 or newer
-kt_kotlinc_options(
-    name = "test_options",
-    jvm_target = "17",
-    visibility = ["//visibility:public"],
-)
